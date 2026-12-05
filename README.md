@@ -2,14 +2,17 @@
 
 High-speed kinetic tether combat arena (`https://github.com/othmanessalhi/gravwhip`).
 
-Play solo or in **Online 2-Player Co-Op with Voice Chat (PeerJS WebRTC P2P)** as **Unit-09** breaching Obsidian Station across **Rounds 01–09 + Endless Void**: kite pack-flocking swarms into tight S-curve trains, plow through them with accelerating **Rail-Bowling** streaks, gamble Essence at the **? ? ? Mystery Box**, trigger **`[Q]` Overdrive Beat Drops**, and dismantle 3 Wardens (**The Archon**, **Chrono-Hydra**, and **Singularity Sovereign**).
+Play solo or in **Online 2-Player Co-Op with Voice Chat (PeerJS WebRTC P2P)** as **Unit-09** breaching Obsidian Station across **Rounds 01–09 + Endless Void**: choose between **`STANDARD PROTOCOL`**, **`NIGHTMARE`**, or **`VOID-CURSED`**, kite pack-flocking swarms into tight S-curve trains, plow through them with accelerating **Rail-Bowling** streaks, gamble & Pack-a-Punch weapons at the **? ? ? Mystery Box**, fulfill **Round Contracts**, trigger **`[Q]` Overdrive Beat Drops**, and dismantle **4 Wardens** (**The Archon**, **Chrono-Hydra**, **Singularity Sovereign**, and Endless **Eclipse Overlord**).
 
 ## Signature Mechanics
 
 1. **S-Train Cohesion & Reverse Rail-Bowling:**
    - Swarmers, Splitters, and Bombers flock together into tight packs as you weave S-curves.
    - Fire a **Rail-Slingshot** straight back through your piled train: every enemy punctured in one launch boosts orb speed by **+8%**, expands hit radius, and pays out escalating **RAIL TRAIN** Essence bonuses.
-2. **The `? ? ?` Mystery Box (`[B]` to Spin for `950` Essence · `[X]` to Scrap):**
+2. **Difficulty Protocols, Chaos Rounds & Rare Void Elites:**
+   - **`STANDARD PROTOCOL` / `NIGHTMARE` (`+45%` speed & larger swarms) / `VOID-CURSED` (`3 HP`, starts at Round 5 pace with `1.6x` score/Essence).**
+   - Surviving past **Round 06** and **Containment Shattered (Round 10+)** unlocks **4 Rare Void Elites** — **`Sentinel`** (240px damage-halving shield aura), **`Revenant`** (fast Nova-draining phantom blinker), **`Carrier`** (hive mothership spawning Void drones), and **`Nullifier`** (amber tether beam suppressing Slingshot reels) — culminating in **`Eclipse Overlord`** at Round 12+.
+3. **The `? ? ?` Mystery Box (`[B]` Spin `950`E · `[U]` Pack-a-Punch `2500`E · `[X]` Scrap):**
    - **~52% Trash, Memes & Scams:** `WET PEBBLE`, `SQUEAKY BALLOON`, `BENT FRYING PAN` (*BONK!*), `POOL NOODLE`, and the `CURSED TEDDY BEAR` (steals `950` Essence and teleports the Box). Press **`[X]`** anytime to dump a meme roll back to Standard Orb.
    - **~27% Quirky Mid-Tier:** `FROSTBITE FLAIL` (`52%` chill slow), `NAPALM CENSER` (burning floor fire pools), `GRAV-HARPOON` (pulls nearby enemies into your swing).
    - **~21% Ultra-Unique Heavy Weapons:**
@@ -17,7 +20,11 @@ Play solo or in **Online 2-Player Co-Op with Voice Chat (PeerJS WebRTC P2P)** as
      - **`SAMURAI KUSARIGAMA`**: Glowing crimson katana crescent on steel chain links; Slingshot unleashes colossal **Iaido Crescent Slashes**!
      - **`HYDRA ROCKET LAUNCHER`**: Weaponized missile pod firing smoking homing Rockets on Slingshot & Dash that explode in `215px` fireballs!
      - **`VULCAN FLAK-CANNON`**: Twin rotary barrels spraying rapid-fire flak rounds continuously as you whip!
-3. **Online 2P Co-Op + Voice Chat (`[V]` Mic · `HOST ROOM` / `JOIN ROOM` or `?room=XXXX`):**
+   - **Pack-a-Punch (`[U]` for `2500` Essence):** Overclocks any equipped Box weapon into **`MK.II`** (`+65%` damage, dual Rocket/Iaido salvos, faster grind ticks, and a gold-rose halo).
+4. **Timed Arena Drops, Round Contracts & Career Tracking:**
+   - **CoD-Style Pickups:** Elites & lucky drops spawn **`INSTA-CRIT` (`3x` dmg `10s`)**, **`DOUBLE ESSENCE` (`2x` `12s`)**, **`NUKE`** (arena blast + `400E`), and **`+1 INTEGRITY`** repairs.
+   - **Round Contracts:** Clear optional per-round challenges (`RAIL TRAIN`, `BAT/PARRY SHOTS`, `ELIMINATE SWARMERS`, `CHARGED SLINGSHOTS`) for big Essence payouts.
+5. **Online 2P Co-Op + Voice Chat (`[V]` Mic · `HOST ROOM` / `JOIN ROOM` or `?room=XXXX`):**
    - **P2P WebRTC Voice Chat (`[V]`):** Toggle your microphone in the Co-Op Lobby or live mid-match to talk with your teammate directly over WebRTC.
    - **Dual-Core Clothesline Laser:** Stay within `460px` of your partner to slice enemies between both ships with a continuous plasma laser.
    - **Orb Ping-Pong Pass:** Whip a fast Slingshot orb into your teammate's orb for a `2.8x` hypersonic hyper-pass.
@@ -37,10 +44,11 @@ Play solo or in **Online 2-Player Co-Op with Voice Chat (PeerJS WebRTC P2P)** as
 3. **`WASD + MOUSE`:** Classic dual flight + cursor aim.
 
 - **`B` / HUD `[B] BOX 950`:** Spin the **? ? ? Mystery Box** (`950` Essence)
+- **`U` / HUD `[U] PUNCH 2500`:** Pack-a-Punch current Mystery Box weapon to **`MK.II`** (`2500` Essence)
 - **`X`:** Discard current Mystery Box weapon back to Standard Orb
 - **`V` / HUD `[V] MIC`:** Mute / Unmute Co-Op P2P Voice Chat microphone
 - **`Q` / `[Q] NOVA`:** Trigger **Overdrive Beat Drop** at 100% charge
-- **`1` / `2` / `3`:** Draft between Rounds from **24 superpowers**
+- **`1` / `2` / `3`:** Draft between Rounds from **34 superpowers** (including **10 high-stakes Void Perks**)
 - **`Esc` / `P`:** Open in-game Stop / Pause menu · **`C`:** Cycle controls · **`M`:** Toggle audio
 
 ## Play Online / Locally
