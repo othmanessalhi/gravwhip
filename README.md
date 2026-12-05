@@ -23,12 +23,14 @@ Play solo or in **Online 2-Player Co-Op with Voice Chat (PeerJS WebRTC P2P)** fr
    - **~52% Trash, Memes & Scams:** `WET PEBBLE`, `SQUEAKY BALLOON`, `BENT FRYING PAN` (*BONK!*), `POOL NOODLE`, and the `CURSED TEDDY BEAR`. Press **`[X]`** anytime to discard.
    - **~27% Quirky Mid-Tier:** `FROSTBITE FLAIL`, `NAPALM CENSER`, `GRAV-HARPOON`.
    - **~21% Ultra-Unique Heavy Weapons:** `SPIKED JUGGERNAUT WHEEL`, `SAMURAI KUSARIGAMA`, `HYDRA ROCKET LAUNCHER`, `VULCAN FLAK-CANNON` — all upgradable via **Pack-a-Punch (`[U]` for `2500`E)** into **`MK.II`**.
-6. **Timed Arena Drops, Round Contracts & Online 2P Co-Op + Voice Chat (`[V]`):**
-   - **`INSTA-CRIT` (`x3`)**, **`DOUBLE ESSENCE` (`2x`)**, **`NUKE`**, and **`+1 INTEGRITY`** timed drops; optional per-round **Contracts**; WebRTC **2P Co-Op** with Dual-Core Clothesline Laser, Orb Hyper-Passes, Dash Revive, and **P2P Voice Chat**.
+6. **Timed Arena Drops, Round Contracts & True Symmetric 2P Co-Op + Voice Chat (`[V]`):**
+   - **`INSTA-CRIT` (`x3`)**, **`DOUBLE ESSENCE` (`2x`)**, **`NUKE`**, and **`+1 INTEGRITY`** timed drops; optional per-round **Contracts**.
+   - **Equal Co-Pilot Loadout & Weapon Sharing:** Guest (`P2`) flies their own chosen **Spaceship Frame** and **Tether Core**, and shares every **Mystery Box / Pack-a-Punch** weapon (`RPG`, `VULCAN`, `KUSARIGAMA`, `FLAIL`, etc.).
+   - **Co-Op Combat Synergies:** Bidirectional **`PING-PONG PASS x2.8!`**, **`TETHER CROSS!`** laser-scissor arc explosions where both active tethers intersect, **`SYNC NOVA (+2.8s)`** massive Void Shockwave when both pilots trigger Nova together, **`240px` Kinetic Revive Blast**, **`[G]` Co-Op Target Ping**, and friendly post-round **Rivalry Telemetry**.
 
 ## Controls (Customizable Keybinds + AZERTY & QWERTY Presets)
 
-Open **`CUSTOMIZE KEYS`** from the Launch Bay or Pause Menu to rebind any key or switch between **AZERTY (`ZQSD · Space Dash · Shift Nova · J/N`)** and **QWERTY (`WASD · Space Dash · Shift Nova · J/E`)** presets (`[C]` cycles control rig):
+Open **`CUSTOMIZE KEYS`** from the Launch Bay or Pause Menu to rebind any key or switch between **AZERTY (`ZQSD · Space Dash · Shift Nova · J/N · G Ping`)** and **QWERTY (`WASD · Space Dash · Shift Nova · J/E · G Ping`)** presets (`[C]` cycles control rig):
 
 1. **`TOUCHPAD / MOUSE FLOW` (Default):**
    - **Move Cursor / Trackpad:** Ship steers smoothly toward the cursor.
@@ -39,14 +41,15 @@ Open **`CUSTOMIZE KEYS`** from the Launch Bay or Pause Menu to rebind any key or
    - **`Z Q S D` (AZERTY) / `W A S D` (QWERTY) or `Arrow Keys`:** Thruster flight.
    - **Hold & Release `J`:** Right-hand **Rail-Slingshot** auto-aimed at the locked amber reticle.
    - **`N` (right thumb under `J`) or `E`:** **Repulse Parry Pulse**.
-   - **`Space`:** Dedicated **Whip-Dash**; **`Shift`:** **Nova Beat Drop**.
+   - **`Space`:** Dedicated **Whip-Dash**; **`Shift`:** **Nova Beat Drop**; **`G`:** **Co-Op Tactical Ping**.
 3. **`KEYS + MOUSE`:** Keyboard thruster flight paired with mouse cursor aim.
 
 - **`B` / HUD `[B] BOX 950`:** Spin the **? ? ? Mystery Box** (`950` Essence)
 - **`U` / HUD `[U] PUNCH 2500`:** Pack-a-Punch current Mystery Box weapon to **`MK.II`** (`2500` Essence)
 - **`X`:** Discard current Mystery Box weapon back to Core
+- **`G`:** Drop a tactical **Co-Op Ping** beacon (visible on partner's HUD & compass)
 - **`V` / HUD `[V] MIC`:** Mute / Unmute Co-Op P2P Voice Chat microphone
-- **`Shift` / `[SHIFT] NOVA`:** Trigger **Overdrive Beat Drop** at 100% charge
+- **`Shift` / `[SHIFT] NOVA`:** Trigger **Overdrive Beat Drop** at 100% charge (or **Sync Nova** in Co-Op)
 - **`1` / `2` / `3`:** Draft between Rounds from **34 superpowers** (including **10 high-stakes Void Perks**)
 - **`Esc` / `P`:** Open in-game Stop / Pause menu · **`C`:** Cycle rig · **`M`:** Toggle audio
 

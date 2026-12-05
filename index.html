@@ -1270,6 +1270,18 @@
     const dx = cx - px, dy = cy - py;
     return dx * dx + dy * dy <= r * r;
   }
+  function segSegHit(ax, ay, bx, by, cx, cy, dx, dy) {
+    const rdx = bx - ax, rdy = by - ay;
+    const sdx = dx - cx, sdy = dy - cy;
+    const den = rdx * sdy - rdy * sdx;
+    if (Math.abs(den) < 1e-6) return null;
+    const t = ((cx - ax) * sdy - (cy - ay) * sdx) / den;
+    const u = ((cx - ax) * rdy - (cy - ay) * rdx) / den;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+      return { x: ax + t * rdx, y: ay + t * rdy };
+    }
+    return null;
+  }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
   // -------------------- Mutations & Story Script --------------------
@@ -1638,10 +1650,16 @@
       this.remotePeerId = null;
       this.micMuted = true;
       this.voiceLive = false;
+      this.guestLoadout = { ship: 'vanguard', orb: 'solar' };
     }
     get active() { return this.role !== 'solo' && this.connected; }
     get isHost() { return this.role === 'host' && this.connected; }
     get isGuest() { return this.role === 'guest' && this.connected; }
+    sendLoadout() {
+      if (this.isGuest && this.conn && this.conn.open) {
+        try { this.conn.send({ t: 'loadout', ship: selectedShip, orb: selectedOrb }); } catch {}
+      }
+    }
     setStatus(msg, col = '#38bdf8') {
       const el = document.getElementById('coop-status');
       if (el) { el.textContent = msg; el.style.color = col; }
@@ -1808,6 +1826,7 @@
           conn.send({ t: 'hello', code: this.roomCode });
         } else {
           this.setStatus(`Linked to Host ${this.roomCode}! Waiting for Host to start...`, '#4ade80');
+          this.sendLoadout();
         }
         this.tryStartVoiceCall();
         this.syncVoiceUI();
@@ -1819,6 +1838,20 @@
           document.getElementById('screen-coop').classList.add('hidden');
           document.getElementById('screen-start').classList.add('hidden');
           startGame(true);
+          this.sendLoadout();
+        } else if (msg.t === 'loadout' && this.role === 'host') {
+          const sh = SHIPS[msg.ship] ? msg.ship : 'vanguard';
+          const ob = ORBS[msg.orb] ? msg.orb : 'solar';
+          this.guestLoadout = { ship: sh, orb: ob };
+          if (state && state.p2) {
+            state.p2.shipId = sh;
+            state.p2.orbId = ob;
+            if (state.p2Orb) {
+              const oc = ORBS[ob];
+              state.p2Orb.color = oc.col;
+              state.p2Orb.r = 17 * oc.rMul;
+            }
+          }
         } else if (msg.t === 'snap' && this.role === 'guest') {
           this.snapshot = msg;
           this.applyGuestSnapshot(msg);
@@ -1827,6 +1860,7 @@
         } else if (msg.t === 'act' && this.role === 'host') {
           if (msg.a === 'scrap') scrapBoxWeapon();
           if (msg.a === 'punch') punchWeapon();
+          if (msg.a === 'ping' && msg.idx) triggerPing(msg.idx.x, msg.idx.y, true);
           if (msg.a === 'draft' && mode === 'draft') applyMutation(msg.idx || 0, true);
         } else if (msg.t === 'ev' && this.role === 'guest') {
           this.handleGuestEvent(msg);
@@ -1917,6 +1951,7 @@
               es: state.essence,
               od: Math.round(state.overdrive),
               odT: +(state.overdriveTimer.toFixed(2)),
+              odW: state.odSyncWindow > 0 ? (state.odActor || '') : '',
               rk: Math.round(state.stylePts),
               cb: +(state.combo.toFixed(1)),
               wp: state.weapon || '',
@@ -1924,13 +1959,17 @@
               it: +(state.instaTimer || 0).toFixed(1),
               dt: +(state.doubleTimer || 0).toFixed(1),
               bn: state.bounty,
+              cs: state.coopStats,
               md: mode,
+              sh1: selectedShip,
+              ob1: selectedOrb,
               p1: { x: Math.round(state.player.x), y: Math.round(state.player.y), hp: state.player.hp, mhp: state.player.maxHp, sh: state.player.shields || 0, inv: +(state.player.invuln.toFixed(2)), dn: +(state.player.downedTimer || 0).toFixed(1) },
-              p2: state.p2 ? { x: Math.round(state.p2.x), y: Math.round(state.p2.y), hp: state.p2.hp, mhp: state.p2.maxHp, sh: state.p2.shields || 0, inv: +(state.p2.invuln.toFixed(2)), dn: +(state.p2.downedTimer || 0).toFixed(1) } : null,
+              p2: state.p2 ? { x: Math.round(state.p2.x), y: Math.round(state.p2.y), hp: state.p2.hp, mhp: state.p2.maxHp, sh: state.p2.shields || 0, inv: +(state.p2.invuln.toFixed(2)), dn: +(state.p2.downedTimer || 0).toFixed(1), shId: state.p2.shipId || 'vanguard', obId: state.p2.orbId || 'solar' } : null,
               o1: state.orbs.slice(0, 2).map(o => ({ x: Math.round(o.x), y: Math.round(o.y), r: Math.round(o.r), c: o.color, ps: o.pierceStreak || 0, sp: +(o.spin.toFixed(2)) })),
-              o2: state.p2Orb ? { x: Math.round(state.p2Orb.x), y: Math.round(state.p2Orb.y), r: Math.round(state.p2Orb.r), c: state.p2Orb.color } : null,
+              o2: state.p2Orb ? { x: Math.round(state.p2Orb.x), y: Math.round(state.p2Orb.y), r: Math.round(state.p2Orb.r), c: state.p2Orb.color, sp: +(state.p2Orb.spin.toFixed(2)) } : null,
               bx: state.box ? { x: Math.round(state.box.x), y: Math.round(state.box.y), sp: state.box.spinning, ti: state.box.displayIdx } : null,
               pks: (state.pickups || []).map(k => ({ x: Math.round(k.x), y: Math.round(k.y), kd: k.kind, lb: k.label, c: k.col, lf: +(k.life.toFixed(1)) })),
+              pgs: (state.pings || []).map(pg => ({ x: Math.round(pg.x), y: Math.round(pg.y), lf: +(pg.life.toFixed(2)), c: pg.col, lb: pg.label })),
               en: state.enemies.slice(0, 55).map(e => ({ tp: e.type, x: Math.round(e.x), y: Math.round(e.y), r: Math.round(e.r), hp: +(e.hp.toFixed(1)), mhp: e.maxHp, c: e.color, ch: +(e.chilled || 0).toFixed(1), ph: e.phase || 1, a: +(e.angle || 0).toFixed(2) })),
               bu: state.bullets.slice(0, 60).map(b => ({ x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.r), fr: !!b.friendly, c: b.color || '#fb7185', sw: !!b.sawBlade })),
               rkts: (state.rockets || []).map(r => ({ x: Math.round(r.x), y: Math.round(r.y), a: +(Math.atan2(r.vy, r.vx).toFixed(2)) })),
@@ -1952,6 +1991,8 @@
       state.essence = s.es;
       state.overdrive = s.od;
       state.overdriveTimer = s.odT;
+      state.odSyncWindow = s.odW ? 1.0 : 0;
+      state.odActor = s.odW || null;
       state.stylePts = s.rk;
       state.combo = s.cb;
       state.weapon = s.wp || null;
@@ -1959,7 +2000,10 @@
       state.instaTimer = s.it || 0;
       state.doubleTimer = s.dt || 0;
       if (s.bn) state.bounty = s.bn;
+      if (s.cs) state.coopStats = s.cs;
       state.mods = new Set(s.mods || []);
+      state.player.shipId = s.sh1 || 'vanguard';
+      state.player.orbId = s.ob1 || 'solar';
       state.player.x = s.p1.x; state.player.y = s.p1.y;
       state.player.hp = s.p1.hp; state.player.maxHp = s.p1.mhp; state.player.shields = s.p1.sh || 0;
       state.player.invuln = s.p1.inv; state.player.downedTimer = s.p1.dn;
@@ -1967,6 +2011,8 @@
         state.p2.x = s.p2.x; state.p2.y = s.p2.y;
         state.p2.hp = s.p2.hp; state.p2.maxHp = s.p2.mhp; state.p2.shields = s.p2.sh || 0;
         state.p2.invuln = s.p2.inv; state.p2.downedTimer = s.p2.dn;
+        if (s.p2.shId) state.p2.shipId = s.p2.shId;
+        if (s.p2.obId) state.p2.orbId = s.p2.obId;
       }
       if (s.o1 && s.o1.length) {
         while (state.orbs.length < s.o1.length) state.orbs.push(makeOrb(s.o1[0].x, s.o1[0].y, '#38bdf8', 1));
@@ -1982,11 +2028,13 @@
         if (!state.p2Orb) state.p2Orb = makeOrb(s.o2.x, s.o2.y, '#e879f9', 1);
         state.p2Orb.x = s.o2.x; state.p2Orb.y = s.o2.y;
         state.p2Orb.r = s.o2.r; state.p2Orb.color = s.o2.c;
+        if (s.o2.sp !== undefined) state.p2Orb.spin = s.o2.sp;
         state.p2Orb.trail.push({ x: s.o2.x, y: s.o2.y });
         if (state.p2Orb.trail.length > 16) state.p2Orb.trail.shift();
       }
       if (s.bx) state.box = { x: s.bx.x, y: s.bx.y, spinning: s.bx.sp, displayIdx: s.bx.ti, timer: 0.5, result: BOX_WEAPONS[s.bx.ti % BOX_WEAPONS.length] };
       state.pickups = (s.pks || []).map(k => ({ x: k.x, y: k.y, kind: k.kd, label: k.lb, col: k.c, life: k.lf, maxLife: 12 }));
+      state.pings = (s.pgs || []).map(pg => ({ x: pg.x, y: pg.y, life: pg.lf, maxLife: 2.2, col: pg.c, label: pg.lb }));
       state.enemies = s.en.map(e => ({ type: e.tp, x: e.x, y: e.y, vx: 0, vy: 0, r: e.r, hp: e.hp, maxHp: e.mhp, color: e.c || '#f43f5e', chilled: e.ch, phase: e.ph, angle: e.a || 0, stun: 0 }));
       state.bullets = s.bu.map(b => ({ x: b.x, y: b.y, r: b.r, friendly: b.fr, color: b.c || '#fb7185', sawBlade: !!b.sw, vx: 0, vy: 0 }));
       state.rockets = (s.rkts || []).map(r => ({ x: r.x, y: r.y, vx: Math.cos(r.a) * 100, vy: Math.sin(r.a) * 100 }));
@@ -2063,12 +2111,14 @@
   function setShip(id) {
     selectedShip = SHIPS[id] ? id : 'vanguard';
     localStorage.setItem('centrifuge_ship', selectedShip);
+    if (net.isGuest) net.sendLoadout();
     renderHangar();
   }
   function setOrb(id) {
     selectedOrb = ORBS[id] ? id : 'solar';
     localStorage.setItem('centrifuge_orb', selectedOrb);
     if (state && state.orbs && mode === 'start') applyBoxWeaponToOrb(null, false);
+    if (net.isGuest) net.sendLoadout();
     renderHangar();
   }
 
@@ -2080,7 +2130,8 @@
     ['reel',  'SLINGSHOT / REEL','Hold to reel orb inward, release to fire'],
     ['parry', 'PARRY PULSE',     'Reflect bolts at 2.5x velocity (easy thumb/side)'],
     ['dash',  'WHIP-DASH',       'Dedicated invulnerable burst + tether snap'],
-    ['nova',  'NOVA OVERDRIVE',  'Trigger Beat-Drop Nova at 100% charge'],
+    ['nova',  'NOVA OVERDRIVE',  'Trigger Beat-Drop Nova / Sync Resonance'],
+    ['ping',  'CO-OP PING',      'Drop tactical beacon for your partner'],
     ['box',   'MYSTERY BOX',     'Spin ? ? ? Box (950 Essence)'],
     ['punch', 'OVERCLOCK MK.II', 'Upgrade Box weapon (2500 Essence)'],
     ['scrap', 'SCRAP WEAPON',    'Discard weapon back to Core'],
@@ -2095,6 +2146,7 @@
       parry: { code: 'KeyN', alt: 'KeyE', label: 'N / E' },
       dash:  { code: 'Space', label: 'SPACE' },
       nova:  { code: 'ShiftLeft', alt: 'ShiftRight', label: 'SHIFT' },
+      ping:  { code: 'KeyG', label: 'G' },
       box:   { code: 'KeyB', label: 'B' },
       punch: { code: 'KeyU', label: 'U' },
       scrap: { code: 'KeyX', label: 'X' },
@@ -2108,6 +2160,7 @@
       parry: { code: 'KeyE', alt: 'KeyN', label: 'E / N' },
       dash:  { code: 'Space', label: 'SPACE' },
       nova:  { code: 'ShiftLeft', alt: 'ShiftRight', label: 'SHIFT' },
+      ping:  { code: 'KeyG', label: 'G' },
       box:   { code: 'KeyB', label: 'B' },
       punch: { code: 'KeyU', label: 'U' },
       scrap: { code: 'KeyX', label: 'X' },
@@ -2241,7 +2294,7 @@
     if (odTxt) odTxt.textContent = shortKey('nova').slice(0, 5);
     const sf = document.getElementById('shortcut-foot');
     if (sf) {
-      sf.innerHTML = `<kbd>Esc</kbd> Pause &bull; <kbd>${shortKey('box')}</kbd> Box (${BOX_COST}E) &bull; <kbd>${shortKey('punch')}</kbd> Overclock (${PUNCH_COST}E) &bull; <kbd>${shortKey('scrap')}</kbd> Scrap &bull; <kbd>V</kbd> Mic &bull; <kbd>${shortKey('nova')}</kbd> Nova &bull; <kbd>C</kbd> Rig`;
+      sf.innerHTML = `<kbd>Esc</kbd> Pause &bull; <kbd>${shortKey('box')}</kbd> Box (${BOX_COST}E) &bull; <kbd>${shortKey('punch')}</kbd> Overclock (${PUNCH_COST}E) &bull; <kbd>${shortKey('scrap')}</kbd> Scrap &bull; <kbd>${shortKey('ping')}</kbd> Ping &bull; <kbd>V</kbd> Mic &bull; <kbd>${shortKey('nova')}</kbd> Nova &bull; <kbd>C</kbd> Rig`;
     }
     const scrapBtn = document.getElementById('btn-scrap');
     if (scrapBtn) scrapBtn.textContent = `[${shortKey('scrap')}]`;
@@ -2295,7 +2348,13 @@
     const dCfg = isCoop ? DIFF_CFGS.standard : (DIFF_CFGS[difficulty] || DIFF_CFGS.standard);
     const sCfg = SHIPS[selectedShip] || SHIPS.vanguard;
     const oCfg = ORBS[selectedOrb] || ORBS.solar;
-    const startHp = Math.max(2, dCfg.hp + (isCoop ? 0 : sCfg.hpMod));
+    const gLoad = net.guestLoadout || { ship: 'vanguard', orb: 'solar' };
+    const p2Ship = SHIPS[gLoad.ship] ? gLoad.ship : 'vanguard';
+    const p2OrbId = ORBS[gLoad.orb] ? gLoad.orb : 'solar';
+    const sCfg2 = SHIPS[p2Ship];
+    const oCfg2 = ORBS[p2OrbId];
+    const startHp = Math.max(2, dCfg.hp + sCfg.hpMod);
+    const p2Hp = Math.max(2, dCfg.hp + sCfg2.hpMod);
     state = {
       time: 0,
       hitStop: 0,
@@ -2321,6 +2380,10 @@
       overdrive: 35,
       overdriveTimer: 0,
       overdriveExtUsed: 0,
+      odSyncWindow: 0,
+      odActor: null,
+      passCd: 0,
+      tetherCrossCd: 0,
       instaTimer: 0,
       doubleTimer: 0,
       leechSlow: 1.0,
@@ -2335,29 +2398,28 @@
       slashes: [],
       firePools: [],
       pickups: [],
+      pings: [],
       decals: [],
       flakCd: 0,
       pyroCd: 0,
       stats: { parries: 0, maxRail: 0, boxSpins: 0, killedBy: 'ANOMALY BREACH' },
+      coopStats: { p1Kills: 0, p2Kills: 0, revives: 0, passes: 0 },
       player: {
         x: isCoop ? W * 0.42 : W * 0.5, y: H * 0.5, vx: 0, vy: 0, r: 14, heading: 0,
         hp: startHp, maxHp: startHp, shields: 0, invuln: 0, downedTimer: 0,
         dashCd: 0, dashTimer: 0, dashVx: 0, dashVy: 0,
-        pulseCd: 0,
-        charge: 0,
-        trail: [],
+        pulseCd: 0, charge: 0, trail: [],
+        shipId: sCfg.id, orbId: oCfg.id,
       },
       p2: isCoop ? {
         x: W * 0.58, y: H * 0.5, vx: 0, vy: 0, r: 14, heading: Math.PI,
-        hp: dCfg.hp, maxHp: dCfg.hp, shields: 0, invuln: 0, downedTimer: 0,
+        hp: p2Hp, maxHp: p2Hp, shields: 0, invuln: 0, downedTimer: 0,
         dashCd: 0, dashTimer: 0, dashVx: 0, dashVy: 0,
-        pulseCd: 0,
-        charge: 0,
-        trail: [],
-        wasReeling: false,
+        pulseCd: 0, charge: 0, trail: [], wasReeling: false,
+        shipId: p2Ship, orbId: p2OrbId,
       } : null,
       orbs: [],
-      p2Orb: isCoop ? makeOrb(W * 0.58 - 110, H * 0.5, '#2dd4bf', 1.0) : null,
+      p2Orb: isCoop ? makeOrb(W * 0.58 - 110, H * 0.5, oCfg2.col, sCfg2.massMul) : null,
       enemies: [],
       bullets: [],
       particles: [],
@@ -2369,6 +2431,7 @@
       slingshotCount: 0,
       sawAngle: 0,
     };
+    if (state.p2Orb) state.p2Orb.r = 17 * oCfg2.rMul;
     const primaryOrb = makeOrb((isCoop ? W * 0.42 : W * 0.5) + 140, H * 0.5, oCfg.col, sCfg.massMul);
     primaryOrb.r = 17 * oCfg.rMul;
     state.orbs.push(primaryOrb);
@@ -2387,6 +2450,24 @@
 
   function addCallout(x, y, text, color = '#ece7dc', scale = 1) {
     state.callouts.push({ x, y, text, color, life: 0.85, maxLife: 0.85, vy: -38, scale });
+  }
+
+  function triggerPing(tx, ty, fromP2 = false) {
+    if (mode !== 'playing') return;
+    if (net.isGuest && !fromP2) {
+      const p2 = state.p2 || state.player;
+      const px = controlMode === 'keys' ? p2.x : mouse.x;
+      const py = controlMode === 'keys' ? p2.y : mouse.y;
+      net.guestAction('ping', { x: Math.round(px), y: Math.round(py) });
+      return;
+    }
+    const actor = fromP2 && state.p2 ? state.p2 : state.player;
+    const x = tx !== undefined ? tx : (controlMode === 'keys' ? actor.x : mouse.x);
+    const y = ty !== undefined ? ty : (controlMode === 'keys' ? actor.y : mouse.y);
+    const col = fromP2 ? '#4fa69b' : '#d4b475';
+    state.pings.push({ x, y, life: 2.2, maxLife: 2.2, col, label: fromP2 ? 'P2 PING!' : 'P1 PING!' });
+    sfx.playPickup();
+    if (net.isHost) net.sendEvent('pickup');
   }
 
   function addDecal(x, y, r = 24, color = '#14161b') {
@@ -2433,10 +2514,48 @@
   }
 
   function activateOverdrive(fromP2 = false) {
-    if (mode !== 'playing' || state.overdrive < 100 || state.overdriveTimer > 0) return;
-    if (net.isGuest && !fromP2) { net.seq.od++; return; }
+    if (mode !== 'playing') return;
+    if (net.isGuest && !fromP2) {
+      if (state.overdrive >= 100 || (state.overdriveTimer > 0 && state.odSyncWindow > 0 && state.odActor === 'p1')) net.seq.od++;
+      return;
+    }
+    const actorTag = fromP2 ? 'p2' : 'p1';
+    // Co-Op Sync Resonance Nova! Partner slams Nova during active 2.6s sync window -> huge dual blast!
+    if (state.p2 && state.overdriveTimer > 0 && state.odSyncWindow > 0 && state.odActor && state.odActor !== actorTag) {
+      state.odSyncWindow = 0;
+      state.overdriveTimer += 2.8;
+      state.beatPulse = 1.0;
+      state.shake = 18;
+      state.hitStop = 0.07;
+      sfx.triggerBeatDrop();
+      for (const actor of [state.player, state.p2]) {
+        if (!actor || actor.downedTimer > 0) continue;
+        grid.impulse(actor.x, actor.y, 440, 740);
+        spawnParticles(actor.x, actor.y, '#4fa69b', 32, 520, 4.2);
+        state.vortices.push({ x: actor.x, y: actor.y, r: 24, maxR: 420, life: 0.45, maxLife: 0.45, color: '#4fa69b', type: 'ring' });
+        for (const b of state.bullets) {
+          if (!b.friendly && (b.x - actor.x) ** 2 + (b.y - actor.y) ** 2 < 420 * 420) {
+            const dx = b.x - actor.x, dy = b.y - actor.y, l = Math.hypot(dx, dy) || 1;
+            b.vx = (dx / l) * 980; b.vy = (dy / l) * 980; b.friendly = true; b.color = '#4fa69b'; b.dmg = 120;
+          }
+        }
+        for (let ei = state.enemies.length - 1; ei >= 0; ei--) {
+          const e = state.enemies[ei];
+          const ed = Math.hypot(e.x - actor.x, e.y - actor.y) || 1;
+          if (ed < 420) {
+            damageEnemy(e, 210, ((e.x - actor.x) / ed) * 460, ((e.y - actor.y) / ed) * 460, 0.9, actorTag);
+            if (e.hp <= 0) killEnemy(e, ei);
+          }
+        }
+      }
+      addCallout(W * 0.5, H * 0.36, 'SYNC RESONANCE NOVA! +2.8s', '#4fa69b', 1.55);
+      return;
+    }
+    if (state.overdrive < 100 || state.overdriveTimer > 0) return;
     state.overdrive = 0;
     state.overdriveTimer = 5.5;
+    state.odSyncWindow = state.p2 ? 2.6 : 0;
+    state.odActor = actorTag;
     state.beatPulse = 1.0;
     state.shake = 14;
     state.hitStop = 0.05;
@@ -2445,7 +2564,9 @@
     grid.impulse(p.x, p.y, 380, 620);
     spawnParticles(p.x, p.y, '#f5d08a', 36, 480, 4.2);
     state.vortices.push({ x: p.x, y: p.y, r: 20, maxR: 320, life: 0.35, maxLife: 0.35, color: '#f5d08a', type: 'ring' });
-    const odQuote = selectedShip === 'eva' ? 'BERSERK MODE // BEAT DROP!' : (selectedOrb === 'hollow' ? 'DOMAIN EXPANSION // NOVA!' : 'WITNESS ME // BEAT DROP!');
+    const shId = fromP2 && state.p2 ? state.p2.shipId : selectedShip;
+    const obId = fromP2 && state.p2 ? state.p2.orbId : selectedOrb;
+    const odQuote = shId === 'eva' ? 'BERSERK MODE // BEAT DROP!' : (obId === 'hollow' ? 'DOMAIN EXPANSION // NOVA!' : 'WITNESS ME // BEAT DROP!');
     addCallout(p.x, p.y - 34, odQuote, '#f5d08a', 1.45);
     // Clear nearby enemy projectiles outward
     for (const b of state.bullets) {
@@ -2727,6 +2848,8 @@
         triggerPulse();
       } else if (isBindMatch('nova', e.code)) {
         activateOverdrive(false);
+      } else if (isBindMatch('ping', e.code)) {
+        triggerPing();
       } else if (isBindMatch('box', e.code)) {
         if (net.isGuest) net.seq.box++;
         else spinMysteryBox('P1');
@@ -2812,16 +2935,17 @@
     p.dashVy = (dy / len) * 1020 * odBoost;
     p.dashTimer = 0.16;
     p.invuln = Math.max(p.invuln, 0.25);
-    const sCfg = SHIPS[selectedShip] || SHIPS.vanguard;
-    p.dashCd = (state.mods.has('hypercharge') ? 0.50 : 0.85) * (actor === state.player ? sCfg.dashCdMul : 1.0);
+    const sCfg = SHIPS[(actor && actor.shipId) || selectedShip] || SHIPS.vanguard;
+    p.dashCd = (state.mods.has('hypercharge') ? 0.50 : 0.85) * sCfg.dashCdMul;
     sfx.playDash();
     grid.impulse(p.x, p.y, 160, 260);
     spawnParticles(p.x, p.y, p === state.p2 ? '#e879f9' : '#38bdf8', 12, 220, 3);
 
-    if (actor === state.player && state.weapon === 'rpg' && state.orbs[0]) {
-      const o = state.orbs[0], aim = getAimPoint(o.x, o.y);
-      const ra = Math.atan2(aim.y - o.y, aim.x - o.x);
-      state.rockets.push({ x: o.x, y: o.y, vx: Math.cos(ra) * 560, vy: Math.sin(ra) * 560, life: 2.4, smokeT: 0, dmg: state.punched ? 240 : 165, rad: state.punched ? 215 : 185 });
+    const dashOrb = actor === state.p2 ? state.p2Orb : state.orbs[0];
+    if (state.weapon === 'rpg' && dashOrb) {
+      const aim = actor === state.p2 ? (getLockedEnemy(dashOrb.x, dashOrb.y) || { x: dashOrb.x + Math.cos(p.heading || 0) * 200, y: dashOrb.y + Math.sin(p.heading || 0) * 200 }) : getAimPoint(dashOrb.x, dashOrb.y);
+      const ra = Math.atan2(aim.y - dashOrb.y, aim.x - dashOrb.x);
+      state.rockets.push({ x: dashOrb.x, y: dashOrb.y, vx: Math.cos(ra) * 560, vy: Math.sin(ra) * 560, life: 2.4, smokeT: 0, dmg: state.punched ? 240 : 165, rad: state.punched ? 215 : 185 });
       sfx.playRocketLaunch();
       if (net.isHost) net.sendEvent('rocket');
     }
@@ -2927,9 +3051,9 @@
     state.slingshotCount++;
     if (ch >= 0.45) trackBounty('sling', 1);
     const berserkMul = ((state.mods.has('berserk') && (p.hp < 3 || state.stylePts >= 58)) ? 1.45 : 1.0) * (state.mods.has('glasscannon') ? 1.3 : 1.0);
-    const w = actor === state.player && state.weapon ? BOX_MAP[state.weapon] : null;
-    const oCfg = actor === state.player ? (ORBS[selectedOrb] || ORBS.solar) : ORBS.solar;
-    const punch = actor === state.player && state.punched;
+    const w = state.weapon ? BOX_MAP[state.weapon] : null;
+    const oCfg = ORBS[(actor && actor.orbId) || selectedOrb] || ORBS.solar;
+    const punch = !!state.punched;
     const spdScale = (w && w.id === 'pebble' ? 1.15 : (w && w.id === 'balloon' ? 0.72 : 1.0)) * oCfg.slingMul;
     const power = (740 + ch * 1480) * (state.overdriveTimer > 0 ? 1.25 : 1.0) * berserkMul * spdScale * (punch ? 1.15 : 1.0);
 
@@ -3088,10 +3212,17 @@
       return;
     }
 
-    // Tick anti-AFK activity & perk sustain cooldowns
+    // Tick anti-AFK activity, perk sustain, Co-Op windows & tactical pings
     state.activeInputTimer = Math.max(0, (state.activeInputTimer || 0) - dt);
     state.perkHealCd = Math.max(0, (state.perkHealCd || 0) - dt);
     state.haloCd = Math.max(0, (state.haloCd || 0) - dt);
+    state.odSyncWindow = Math.max(0, (state.odSyncWindow || 0) - dt);
+    state.passCd = Math.max(0, (state.passCd || 0) - dt);
+    state.tetherCrossCd = Math.max(0, (state.tetherCrossCd || 0) - dt);
+    for (let pi = (state.pings || []).length - 1; pi >= 0; pi--) {
+      state.pings[pi].life -= dt;
+      if (state.pings[pi].life <= 0) state.pings.splice(pi, 1);
+    }
 
     // Collect / decay Zombies-style glowing pickups
     for (let pi = (state.pickups || []).length - 1; pi >= 0; pi--) {
@@ -3416,41 +3547,48 @@
       if (p2o.trail.length > 22) p2o.trail.shift();
     }
 
-    // Active Box Weapon Passives (Vulcan Flak, Grav-Harpoon, Napalm Censer)
-    if (mode === 'playing' && state.orbs[0] && state.weapon) {
-      const o0 = state.orbs[0];
+    // Active Box Weapon Passives (Shared with P2 in Co-Op!)
+    if (mode === 'playing' && state.weapon) {
       const wid = state.weapon;
+      const boxOrbs = [state.orbs[0], p2 && p2.downedTimer <= 0 ? p2o : null].filter(Boolean);
       if (wid === 'gatling') {
         state.flakCd = Math.max(0, state.flakCd - dt);
         if (state.flakCd <= 0 && (peakOrbSpeed > 240 || reeling) && state.enemies.length > 0) {
           state.flakCd = 0.085;
-          const aim = getAimPoint(o0.x, o0.y);
-          const a = Math.atan2(aim.y - o0.y, aim.x - o0.x) + (Math.random() - 0.5) * 0.16;
-          state.bullets.push({
-            x: o0.x, y: o0.y, vx: Math.cos(a) * 960, vy: Math.sin(a) * 960,
-            r: 4.5, friendly: true, dmg: 38, color: '#38bdf8', life: 1.0,
-          });
+          for (const bo of boxOrbs) {
+            const isP2O = bo === p2o;
+            const tgt = isP2O ? (getLockedEnemy(bo.x, bo.y) || { x: bo.x + 1, y: bo.y }) : getAimPoint(bo.x, bo.y);
+            const a = Math.atan2(tgt.y - bo.y, tgt.x - bo.x) + (Math.random() - 0.5) * 0.16;
+            state.bullets.push({
+              x: bo.x, y: bo.y, vx: Math.cos(a) * 960, vy: Math.sin(a) * 960,
+              r: 4.5, friendly: true, dmg: 38, color: isP2O ? '#4fa69b' : '#38bdf8', life: 1.0, actor: isP2O ? 'p2' : 'p1',
+            });
+          }
         }
       } else if (wid === 'grapple') {
-        for (const e of state.enemies) {
-          if (isBossType(e.type)) continue;
-          const gx = o0.x - e.x, gy = o0.y - e.y;
-          const gd = Math.hypot(gx, gy) || 1;
-          if (gd < 260 && gd > e.r + o0.r) {
-            e.vx += (gx / gd) * 860 * dt;
-            e.vy += (gy / gd) * 860 * dt;
+        for (const bo of boxOrbs) {
+          for (const e of state.enemies) {
+            if (isBossType(e.type)) continue;
+            const gx = bo.x - e.x, gy = bo.y - e.y;
+            const gd = Math.hypot(gx, gy) || 1;
+            if (gd < 260 && gd > e.r + bo.r) {
+              e.vx += (gx / gd) * 860 * dt;
+              e.vy += (gy / gd) * 860 * dt;
+            }
           }
         }
       } else if (wid === 'pyro') {
         state.pyroCd = Math.max(0, state.pyroCd - dt);
         if (state.pyroCd <= 0 && peakOrbSpeed > 210) {
           state.pyroCd = 0.19;
-          state.firePools.push({ x: o0.x, y: o0.y, r: 44, life: 3.2, maxLife: 3.2 });
+          for (const bo of boxOrbs) {
+            state.firePools.push({ x: bo.x, y: bo.y, r: 44, life: 3.2, maxLife: 3.2 });
+          }
         }
       }
     }
 
-    // Online Co-Op 3 Signature Mechanics: Clothesline Laser, Orb Ping-Pong Pass, Kinetic Tether Revive!
+    // Online Co-Op 4 Signature Synergies: Clothesline Laser, Bidirectional Ping-Pong, Tether Scissor Cross, Kinetic Revive!
     if (mode === 'playing' && p2) {
       // 1. Dual-Core Clothesline Laser
       if (p.downedTimer <= 0 && p2.downedTimer <= 0) {
@@ -3465,22 +3603,52 @@
           }
         }
       }
-      // 2. Orb Ping-Pong Pass (whip fast orb across teammate core or teammate orb -> 2.8x hyper-pass!)
-      if (p2o && state.orbs[0]) {
+      // 2. Bidirectional Orb Ping-Pong Pass (either orb moving fast hits teammate orb -> 2.8x hyper-pass!)
+      if (p2o && state.orbs[0] && state.passCd <= 0 && p.downedTimer <= 0 && p2.downedTimer <= 0) {
         const o1 = state.orbs[0];
-        if ((o1.x - p2o.x) ** 2 + (o1.y - p2o.y) ** 2 < (o1.r + p2o.r + 16) ** 2 && Math.hypot(o1.vx, o1.vy) > 460 && o1.overcharged > 0) {
-          o1.vx = clamp(o1.vx * -1.8, -2400, 2400);
-          o1.vy = clamp(o1.vy * -1.8, -2400, 2400);
-          p2o.vx = clamp(-o1.vx * 0.9, -2200, 2200);
-          p2o.vy = clamp(-o1.vy * 0.9, -2200, 2200);
-          o1.overcharged = 0.72; p2o.overcharged = 0.72;
+        const s1 = Math.hypot(o1.vx, o1.vy), s2 = Math.hypot(p2o.vx, p2o.vy);
+        if ((o1.x - p2o.x) ** 2 + (o1.y - p2o.y) ** 2 < (o1.r + p2o.r + 18) ** 2 && ((s1 > 440 && o1.overcharged > 0) || (s2 > 440 && p2o.overcharged > 0))) {
+          state.passCd = 0.85;
+          const driver = s1 >= s2 ? o1 : p2o;
+          const receiver = s1 >= s2 ? p2o : o1;
+          receiver.vx = clamp(driver.vx * 1.45, -2400, 2400);
+          receiver.vy = clamp(driver.vy * 1.45, -2400, 2400);
+          driver.vx = clamp(-driver.vx * 1.15, -2200, 2200);
+          driver.vy = clamp(-driver.vy * 1.15, -2200, 2200);
+          o1.overcharged = 0.78; p2o.overcharged = 0.78;
           o1.pierceStreak = (o1.pierceStreak || 0) + 2;
+          p2o.pierceStreak = (p2o.pierceStreak || 0) + 2;
+          if (state.coopStats) state.coopStats.passes++;
           sfx.playParry();
-          spawnParticles((o1.x + p2o.x) * 0.5, (o1.y + p2o.y) * 0.5, '#f0abfc', 24, 420, 3.6);
-          addStyle(25, 'PING-PONG PASS x2.8!', (o1.x + p2o.x) * 0.5, (o1.y + p2o.y) * 0.5 - 24, '#f0abfc');
+          if (net.isHost) net.sendEvent('parry');
+          spawnParticles((o1.x + p2o.x) * 0.5, (o1.y + p2o.y) * 0.5, '#d4b475', 26, 440, 3.8);
+          addStyle(25, 'PING-PONG PASS x2.8!', (o1.x + p2o.x) * 0.5, (o1.y + p2o.y) * 0.5 - 24, '#d4b475');
         }
       }
-      // 3. Kinetic Tether Revive (living player or orb touching downed ally revives them!)
+      // 3. Tether Scissor Cross (when both chains cross at speed -> kinetic shear detonation!)
+      if (p2o && state.orbs[0] && state.tetherCrossCd <= 0 && p.downedTimer <= 0 && p2.downedTimer <= 0) {
+        const o1 = state.orbs[0];
+        if (Math.hypot(o1.vx, o1.vy) > 380 || Math.hypot(p2o.vx, p2o.vy) > 380) {
+          const hitPt = segSegHit(p.x, p.y, o1.x, o1.y, p2.x, p2.y, p2o.x, p2o.y);
+          if (hitPt) {
+            state.tetherCrossCd = 0.75;
+            grid.impulse(hitPt.x, hitPt.y, 240, 420);
+            state.vortices.push({ x: hitPt.x, y: hitPt.y, r: 16, maxR: 210, life: 0.28, maxLife: 0.28, color: '#4fa69b', type: 'ring' });
+            spawnParticles(hitPt.x, hitPt.y, '#4fa69b', 22, 380, 3.4);
+            for (let ei = state.enemies.length - 1; ei >= 0; ei--) {
+              const e = state.enemies[ei];
+              const ed = Math.hypot(e.x - hitPt.x, e.y - hitPt.y) || 1;
+              if (ed < 210) {
+                damageEnemy(e, 145, ((e.x - hitPt.x) / ed) * 420, ((e.y - hitPt.y) / ed) * 420, 0.7);
+                e.stun = Math.max(e.stun || 0, 0.65);
+                if (e.hp <= 0) killEnemy(e, ei);
+              }
+            }
+            addStyle(18, 'TETHER CROSS!', hitPt.x, hitPt.y - 20, '#4fa69b');
+          }
+        }
+      }
+      // 4. Kinetic Tether Revive (living player or orb revives downed ally + 240px bullet-clear shockwave!)
       const tryRevive = (downed, rescuer, rescuerOrbs) => {
         if (!downed || downed.downedTimer <= 0 || !rescuer || rescuer.downedTimer > 0) return;
         let hit = (rescuer.x - downed.x) ** 2 + (rescuer.y - downed.y) ** 2 < 46 * 46;
@@ -3493,10 +3661,28 @@
           downed.downedTimer = 0;
           downed.hp = 3;
           downed.invuln = 2.5;
+          if (state.coopStats) state.coopStats.revives++;
+          for (const b of state.bullets) {
+            if (!b.friendly && (b.x - downed.x) ** 2 + (b.y - downed.y) ** 2 < 240 * 240) {
+              const dx = b.x - downed.x, dy = b.y - downed.y, l = Math.hypot(dx, dy) || 1;
+              b.vx = (dx / l) * 860; b.vy = (dy / l) * 860; b.friendly = true; b.color = '#4ade80'; b.dmg = 90;
+            }
+          }
+          for (let ei = state.enemies.length - 1; ei >= 0; ei--) {
+            const e = state.enemies[ei];
+            const ed = Math.hypot(e.x - downed.x, e.y - downed.y) || 1;
+            if (ed < 240) {
+              damageEnemy(e, 160, ((e.x - downed.x) / ed) * 560, ((e.y - downed.y) / ed) * 560, 0.85, rescuer === state.p2 ? 'p2' : 'p1');
+              e.stun = Math.max(e.stun || 0, 0.9);
+              if (e.hp <= 0) killEnemy(e, ei);
+            }
+          }
           sfx.playBoxJackpot();
-          grid.impulse(downed.x, downed.y, 260, 480);
-          spawnParticles(downed.x, downed.y, '#4ade80', 30, 380, 3.8);
-          addCallout(downed.x, downed.y - 34, 'KINETIC REVIVE!', '#4ade80', 1.35);
+          if (net.isHost) net.sendEvent('boxjack');
+          grid.impulse(downed.x, downed.y, 290, 560);
+          state.vortices.push({ x: downed.x, y: downed.y, r: 20, maxR: 240, life: 0.35, maxLife: 0.35, color: '#4ade80', type: 'ring' });
+          spawnParticles(downed.x, downed.y, '#4ade80', 34, 420, 4.0);
+          addCallout(downed.x, downed.y - 34, 'KINETIC REVIVE BLAST!', '#4ade80', 1.4);
           syncHUD();
         }
       };
@@ -4270,7 +4456,8 @@
   function checkOrbCollisions(orb, spd) {
     const odActive = state.overdriveTimer > 0;
     const isP1Orb = orb !== state.p2Orb;
-    const wCfg = isP1Orb && state.weapon ? BOX_MAP[state.weapon] : null;
+    const actorTag = isP1Orb ? 'p1' : 'p2';
+    const wCfg = state.weapon ? BOX_MAP[state.weapon] : null;
     const streak = Math.min(orb.pierceStreak || 0, 12);
     const effR = orb.r * (odActive ? 1.45 : 1.0) * (1 + streak * 0.05);
 
@@ -4288,6 +4475,7 @@
         b.friendly = true;
         b.color = '#fbbf24';
         b.dmg = 95;
+        b.actor = actorTag;
         battedCount++;
         grid.impulse(b.x, b.y, 130, 190);
         spawnParticles(b.x, b.y, '#fbbf24', 8, 240, 2.8);
@@ -4308,19 +4496,20 @@
         state.parriesForHeal += battedCount;
         if (state.parriesForHeal >= 4) {
           state.parriesForHeal -= 4;
-          tryPerkHeal(state.player, 'ADRENALINE +1 HP!', '#4ade80');
+          tryPerkHeal(isP1Orb ? state.player : (state.p2 || state.player), 'ADRENALINE +1 HP!', '#4ade80');
         }
       }
     }
 
     // 2. Crush / Punt enemies by kinetic energy (velocity^1.45) + Rail-Bowling Streak!
+    const owner = isP1Orb ? state.player : (state.p2 || state.player);
     const speedNorm = clamp(spd / 1100, 0.1, 2.0);
-    const berserkMul = (state.mods.has('berserk') && (state.player.hp < 3 || state.stylePts >= 58) ? 1.45 : 1.0) * (state.mods.has('berserkreactor') && state.player.hp <= 2 ? 1.45 : 1.0);
+    const berserkMul = (state.mods.has('berserk') && (owner.hp < 3 || state.stylePts >= 58) ? 1.45 : 1.0) * (state.mods.has('berserkreactor') && owner.hp <= 2 ? 1.45 : 1.0);
     const glassMul = state.mods.has('glasscannon') ? 1.75 : 1.0;
     const instaMul = state.instaTimer > 0 ? 3.0 : 1.0;
-    const punchMul = isP1Orb && state.punched ? 1.65 : 1.0;
+    const punchMul = state.punched ? 1.65 : 1.0;
     const weapDmgMul = wCfg ? wCfg.dmgMult : 1.0;
-    const oCfg = isP1Orb ? (ORBS[selectedOrb] || ORBS.solar) : ORBS.solar;
+    const oCfg = ORBS[owner.orbId || selectedOrb] || ORBS.solar;
     for (let ei = state.enemies.length - 1; ei >= 0; ei--) {
       const e = state.enemies[ei];
       if (e.hitCooldown > 0) continue;
@@ -4402,7 +4591,7 @@
         const kbExtra = wCfg && (wCfg.id === 'balloon' || wCfg.id === 'fryingpan') ? 1.85 : 1.0;
         const kkx = (orb.vx / (spd || 1)) * spd * 0.55 * orb.mass * kbExtra;
         const kky = (orb.vy / (spd || 1)) * spd * 0.55 * orb.mass * kbExtra;
-        damageEnemy(e, dmg, kkx, kky, speedNorm);
+        damageEnemy(e, dmg, kkx, kky, speedNorm, actorTag);
 
         if (orb.overcharged <= 0) {
           orb.vx *= 0.90;
@@ -4421,7 +4610,7 @@
             addCallout(e.x, e.y - 28, `RAIL TRAIN x${orb.pierceStreak}! +${essBonus}E`, '#fde047', 1.08);
           }
           if (state.mods.has('railvamp') && orb.pierceStreak === 5) {
-            tryPerkHeal(state.player, 'RAIL VAMPIRE +1 HP!', '#4ade80');
+            tryPerkHeal(owner, 'RAIL VAMPIRE +1 HP!', '#4ade80');
             if (state.overdriveTimer <= 0) state.overdrive = Math.min(100, state.overdrive + 35);
           }
           if (state.mods.has('vortex')) {
@@ -4439,8 +4628,9 @@
     }
   }
 
-  function damageEnemy(e, dmg, kkx, kky, powerNorm) {
+  function damageEnemy(e, dmg, kkx, kky, powerNorm, actorTag = null) {
     e.hp -= dmg;
+    if (actorTag) e.lastHitBy = actorTag;
     e.hitFlash = 0.085;
     const kbMul = isBossType(e.type) ? 0.18 : 1.0;
     e.vx += kkx * kbMul; e.vy += kky * kbMul;
@@ -4478,6 +4668,10 @@
     state.enemies.splice(idx, 1);
     state.killsInChain++;
     if ((state.activeInputTimer || 0) > 0) state.killsSinceSiphon++;
+    if (state.coopStats) {
+      if (e.lastHitBy === 'p2') state.coopStats.p2Kills++;
+      else state.coopStats.p1Kills++;
+    }
     careerKills++;
     trackBounty('kills', 1);
     const boss = isBossType(e.type);
@@ -4649,6 +4843,12 @@
     for (let i = (state.slashes || []).length - 1; i >= 0; i--) {
       state.slashes[i].life -= dt;
       if (state.slashes[i].life <= 0) state.slashes.splice(i, 1);
+    }
+    if (net.isGuest && state.pings) {
+      for (let i = state.pings.length - 1; i >= 0; i--) {
+        state.pings[i].t -= dt;
+        if (state.pings[i].t <= 0) state.pings.splice(i, 1);
+      }
     }
   }
 
@@ -4887,16 +5087,14 @@
       ctx.restore();
     }
 
-    // Tether wires + Smooth Ribbon Trails + Custom Drawn Box Weapon Models
-    for (let oi = 0; oi < state.orbs.length; oi++) {
-      const orb = state.orbs[oi];
+    // Shared Tether Wire + Ribbon Trail + Custom Orb/Weapon Mesh Renderer (P1 + P2)
+    function drawOrbEntity(owner, orb, oid, wid, isPrimary, isP2 = false) {
       const streak = Math.min(orb.pierceStreak || 0, 12);
       const effR = orb.r * (odActive ? 1.45 : 1.0) * (1 + streak * 0.05);
-      const wid = oi === 0 ? state.weapon : null;
       const tetherCol = odActive ? '#f5b800'
         : wid === 'samurai' ? '#e11d48'
         : wid === 'spikedwheel' ? '#ff5a1f'
-        : (state.mods.has('arc') ? '#f5b800' : (orb.overcharged > 0 ? '#fde047' : 'rgba(255, 90, 31, 0.82)'));
+        : (state.mods.has('arc') ? '#f5b800' : (orb.overcharged > 0 ? '#fde047' : (isP2 ? 'rgba(79, 166, 155, 0.84)' : 'rgba(255, 90, 31, 0.82)')));
 
       // Tether / Chain Links
       ctx.save();
@@ -4907,20 +5105,20 @@
         ctx.lineWidth = odActive || orb.overcharged > 0 ? 3.4 : 2.4;
       }
       ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
+      ctx.moveTo(owner.x, owner.y);
       if (state.mods.has('arc') || odActive) {
         const segs = 6;
         for (let k = 1; k < segs; k++) {
           const t = k / segs;
-          ctx.lineTo(p.x + (orb.x - p.x) * t + (Math.random() - 0.5) * 11, p.y + (orb.y - p.y) * t + (Math.random() - 0.5) * 11);
+          ctx.lineTo(owner.x + (orb.x - owner.x) * t + (Math.random() - 0.5) * 11, owner.y + (orb.y - owner.y) * t + (Math.random() - 0.5) * 11);
         }
         ctx.lineTo(orb.x, orb.y);
       } else {
-        const dx = orb.x - p.x, dy = orb.y - p.y;
+        const dx = orb.x - owner.x, dy = orb.y - owner.y;
         const dist = Math.hypot(dx, dy) || 1;
         const slack = clamp((150 - dist) / 150, 0, 1) * 18;
-        const mx = (p.x + orb.x) * 0.5 - (dy / dist) * slack;
-        const my = (p.y + orb.y) * 0.5 + (dx / dist) * slack;
+        const mx = (owner.x + orb.x) * 0.5 - (dy / dist) * slack;
+        const my = (owner.y + orb.y) * 0.5 + (dx / dist) * slack;
         ctx.quadraticCurveTo(mx, my, orb.x, orb.y);
       }
       ctx.strokeStyle = tetherCol;
@@ -4933,33 +5131,31 @@
         ctx.lineJoin = 'round';
         for (let i = 1; i < orb.trail.length - 1; i++) {
           const a = i / orb.trail.length;
-          const p0 = orb.trail[i - 1], p1 = orb.trail[i], p2 = orb.trail[i + 1];
+          const p0 = orb.trail[i - 1], p1 = orb.trail[i], p2t = orb.trail[i + 1];
           const mx1 = (p0.x + p1.x) * 0.5, my1 = (p0.y + p1.y) * 0.5;
-          const mx2 = (p1.x + p2.x) * 0.5, my2 = (p1.y + p2.y) * 0.5;
+          const mx2 = (p1.x + p2t.x) * 0.5, my2 = (p1.y + p2t.y) * 0.5;
           ctx.beginPath();
           ctx.moveTo(mx1, my1);
           ctx.quadraticCurveTo(p1.x, p1.y, mx2, my2);
           ctx.strokeStyle = wid === 'samurai' ? `rgba(225,29,72,${a * 0.62})`
             : wid === 'spikedwheel' ? `rgba(255,90,31,${a * 0.58})`
             : wid === 'pyro' ? `rgba(249,115,22,${a * 0.65})`
+            : isP2 ? `rgba(79,166,155,${a * 0.44})`
             : (odActive || orb.overcharged > 0 ? `rgba(245,184,0,${a * 0.58})` : `rgba(255,90,31,${a * 0.45})`);
           ctx.lineWidth = effR * 1.15 * a * a;
           ctx.stroke();
         }
       }
 
-      // Custom Weapon Mesh Rendering
+      // Custom Weapon / Orb Core Mesh Rendering
       ctx.save();
       ctx.translate(orb.x, orb.y);
-      ctx.fillStyle = odActive || orb.overcharged > 0 ? 'rgba(245, 184, 0, 0.20)' : 'rgba(255, 90, 31, 0.16)';
+      ctx.fillStyle = odActive || orb.overcharged > 0 ? 'rgba(245, 184, 0, 0.20)' : (isP2 ? 'rgba(79, 166, 155, 0.16)' : 'rgba(255, 90, 31, 0.16)');
       ctx.beginPath(); ctx.arc(0, 0, effR * 1.85, 0, Math.PI * 2); ctx.fill();
       ctx.rotate(orb.spin + (wid === 'spikedwheel' ? state.time * 9 : (wid === 'gatling' ? state.time * 11 : 0)));
 
       if (wid === 'spikedwheel') {
-        // 8-Spike Heavy Buzzsaw Wheel
-        ctx.fillStyle = '#334155';
-        ctx.strokeStyle = '#f97316';
-        ctx.lineWidth = 2.5;
+        ctx.fillStyle = '#334155'; ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.5;
         ctx.beginPath();
         for (let k = 0; k < 16; k++) {
           const a = (k / 16) * Math.PI * 2;
@@ -4967,24 +5163,16 @@
           ctx[k === 0 ? 'moveTo' : 'lineTo'](Math.cos(a) * rad, Math.sin(a) * rad);
         }
         ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath(); ctx.arc(0, 0, effR * 0.34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(0, 0, effR * 0.34, 0, Math.PI * 2); ctx.fill();
       } else if (wid === 'samurai') {
-        // Gleaming Katana Kusarigama Crescent Blade
-        ctx.fillStyle = '#f8fafc';
-        ctx.strokeStyle = '#f43f5e';
-        ctx.lineWidth = 2.8;
+        ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.arc(0, 0, effR * 1.18, -1.9, 1.9);
         ctx.arc(-effR * 0.32, 0, effR * 0.88, 1.9, -1.9, true);
         ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
       } else if (wid === 'rpg') {
-        // Hydra Rocket Launcher Ordnance Pod (4 missile ports)
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 3;
+        ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(0, 0, effR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#f97316';
         for (let k = 0; k < 4; k++) {
@@ -4992,7 +5180,6 @@
           ctx.beginPath(); ctx.arc(Math.cos(a) * (effR * 0.52), Math.sin(a) * (effR * 0.52), 4.5, 0, Math.PI * 2); ctx.fill();
         }
       } else if (wid === 'gatling') {
-        // Twin Rotary Flak Barrels
         ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(0, 0, effR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#e2e8f0';
@@ -5001,7 +5188,6 @@
           ctx.beginPath(); ctx.arc(Math.cos(a) * (effR * 0.54), Math.sin(a) * (effR * 0.54), 3.4, 0, Math.PI * 2); ctx.fill();
         }
       } else if (wid === 'cryo') {
-        // 6-Point Crystal Frost Flail
         ctx.fillStyle = 'rgba(103,232,249,0.28)'; ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 2.6;
         ctx.beginPath();
         for (let k = 0; k < 12; k++) {
@@ -5011,13 +5197,11 @@
         }
         ctx.closePath(); ctx.fill(); ctx.stroke();
       } else if (wid === 'fryingpan') {
-        // Hilarious Bent Iron Skillet
         ctx.fillStyle = '#374151'; ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 2.5;
         ctx.fillRect(effR * 0.6, -4, effR * 0.9, 8);
         ctx.strokeRect(effR * 0.6, -4, effR * 0.9, 8);
         ctx.beginPath(); ctx.arc(0, 0, effR * 0.95, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else {
-        const oid = oi === 0 ? selectedOrb : 'solar';
         const oCol = odActive || orb.overcharged > 0 ? '#fde047' : orb.color;
         if (wid === 'balloon') {
           ctx.fillStyle = '#f472b6'; ctx.strokeStyle = oCol; ctx.lineWidth = 3.2;
@@ -5062,7 +5246,7 @@
           ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.fill();
         }
       }
-      if (oi === 0 && state.punched) {
+      if (isPrimary && state.punched) {
         ctx.strokeStyle = '#fbbf24';
         ctx.lineWidth = 2.4;
         ctx.setLineDash([7, 5]);
@@ -5078,6 +5262,11 @@
         ctx.setLineDash([]);
       }
       ctx.restore();
+    }
+
+    for (let oi = 0; oi < state.orbs.length; oi++) {
+      const p1Oid = oi === 0 ? (p.orbId || selectedOrb) : 'solar';
+      drawOrbEntity(p, state.orbs[oi], p1Oid, oi === 0 ? state.weapon : null, oi === 0, false);
     }
 
     // Orbital Saw satellite
@@ -5198,7 +5387,7 @@
     }
 
     // Smooth Player Core Wake + Selected Celestial Ship Frame
-    const p1Ship = SHIPS[selectedShip] || SHIPS.vanguard;
+    const p1Ship = SHIPS[p.shipId || selectedShip] || SHIPS.vanguard;
     for (let i = 1; i < p.trail.length; i++) {
       const a = i / p.trail.length;
       ctx.beginPath();
@@ -5209,34 +5398,14 @@
       ctx.lineCap = 'round';
       ctx.stroke();
     }
-    drawRigShip(p, p1Ship.hull, p1Ship.accent, p1Ship.visor, null, p1Ship.id);
+    drawRigShip(p, p1Ship.hull, p1Ship.accent, p1Ship.visor, state.p2 ? 'P1' : null, p1Ship.id);
 
-    // Online Co-Op P2 Rig, Tether & Coolant Orb
+    // Online Co-Op P2 Rig, Custom Tether Core & Shared Box Weapon
     if (state.p2 && state.p2Orb) {
       const p2 = state.p2, o2 = state.p2Orb;
-      ctx.save();
-      ctx.strokeStyle = 'rgba(45, 212, 191, 0.78)'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.moveTo(p2.x, p2.y); ctx.lineTo(o2.x, o2.y); ctx.stroke();
-      ctx.restore();
-
-      if (o2.trail.length > 2) {
-        ctx.lineCap = 'round';
-        for (let i = 1; i < o2.trail.length; i++) {
-          const a = i / o2.trail.length;
-          ctx.beginPath(); ctx.moveTo(o2.trail[i - 1].x, o2.trail[i - 1].y); ctx.lineTo(o2.trail[i].x, o2.trail[i].y);
-          ctx.strokeStyle = `rgba(45,212,191,${a * 0.42})`; ctx.lineWidth = o2.r * 1.1 * a; ctx.stroke();
-        }
-      }
-      ctx.save();
-      ctx.translate(o2.x, o2.y);
-      ctx.fillStyle = 'rgba(45,212,191,0.16)'; ctx.beginPath(); ctx.arc(0, 0, o2.r * 1.7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#120f1e'; ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.arc(0, 0, o2.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#99f6e4';
-      ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-
-      drawRigShip(p2, '#d1d5db', '#0f766e', '#2dd4bf', p2.downedTimer > 0 ? null : 'P2', 'vanguard');
+      const p2Ship = SHIPS[p2.shipId || 'vanguard'] || SHIPS.vanguard;
+      drawOrbEntity(p2, o2, p2.orbId || 'solar', state.weapon, true, true);
+      drawRigShip(p2, p2Ship.hull, '#4fa69b', '#4fa69b', p2.downedTimer > 0 ? null : 'P2', p2Ship.id);
     }
 
     // Enemies & Siphon Beams & Blink Telegraphs (fast layered glow halos)
@@ -5556,6 +5725,28 @@
     }
     ctx.globalAlpha = 1;
 
+    // Co-Op Tactical Ping Beacons
+    for (const pg of state.pings || []) {
+      const pFrac = clamp((pg.t || 0) / 3.4, 0, 1);
+      const pulseR = 14 + ((1 - pFrac) * 44) % 28;
+      ctx.save();
+      ctx.globalAlpha = clamp(pFrac * 1.4, 0, 0.92);
+      ctx.strokeStyle = pg.col || '#d4b475';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(pg.x, pg.y, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(pg.x, pg.y, 8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = pg.col || '#d4b475';
+      ctx.font = '800 10px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(pg.label || 'PING', pg.x, pg.y - pulseR - 6);
+      ctx.restore();
+    }
+
     // Tactical Navigation Cues & Parry Proximity Eye Cues
     if (mode === 'playing') {
       const navP = net.isGuest && state.p2 ? state.p2 : state.player;
@@ -5641,6 +5832,9 @@
         const downedMate = net.isGuest ? state.player : state.p2;
         if (downedMate && (downedMate.downedTimer || 0) > 0) {
           drawNavCue(downedMate.x, downedMate.y, '#4fa69b', 'REVIVE MATE', 74, true);
+        }
+        for (const pg of state.pings || []) {
+          drawNavCue(pg.x, pg.y, pg.col || '#d4b475', pg.label || 'PING', 62, true);
         }
       }
     }
@@ -5750,7 +5944,11 @@
     const odCircle = document.getElementById('hud-od');
     if (odCircle) odCircle.style.strokeDashoffset = (106.8 * (1 - clamp(odPct, 0, 100) / 100)).toFixed(1);
     const odBtn = document.getElementById('btn-od');
-    if (state.overdriveTimer > 0) {
+    const localTag = net.isGuest ? 'p2' : 'p1';
+    if (state.p2 && state.overdriveTimer > 0 && state.odSyncWindow > 0 && state.odActor && state.odActor !== localTag) {
+      odBtn.textContent = `[${shortKey('nova')}] SYNC NOVA!`;
+      odBtn.classList.add('ready');
+    } else if (state.overdriveTimer > 0) {
       odBtn.textContent = `ACTIVE ${state.overdriveTimer.toFixed(1)}s`;
       odBtn.classList.add('ready');
     } else if (state.overdrive >= 100) {
@@ -5847,9 +6045,10 @@
 
     const gridEl = document.getElementById('draft-grid');
     gridEl.innerHTML = '';
-    document.getElementById('draft-sub').textContent = healAmt > 0
+    const cs = state.p2 && state.coopStats ? ` • P1: ${state.coopStats.p1Kills} vs P2: ${state.coopStats.p2Kills} KILLS (${state.coopStats.passes} PASSES)` : '';
+    document.getElementById('draft-sub').textContent = (healAmt > 0
       ? `Round ${state.wave} cleared (+1 Integrity). Select superpower [1 / 2 / 3].`
-      : `Round ${state.wave} cleared (No free heal — sustain via Drops, Parries & Vamp!). Select superpower [1 / 2 / 3].`;
+      : `Round ${state.wave} cleared (No free heal — sustain via Drops, Parries & Vamp!). Select superpower [1 / 2 / 3].`) + cs;
 
     choices.forEach((m, idx) => {
       const card = document.createElement('button');
@@ -5868,8 +6067,9 @@
     mouse.down = false;
     saveCareerStats(state.score, state.wave);
     const st = state.stats || { parries: 0, maxRail: 0, boxSpins: 0 };
+    const cs = state.p2 && state.coopStats ? ` • P1: ${state.coopStats.p1Kills} vs P2: ${state.coopStats.p2Kills} KILLS • REVIVES: ${state.coopStats.revives} • PASSES: ${state.coopStats.passes}` : '';
     document.getElementById('victory-stats').textContent =
-      `FINAL SCORE: ${state.score.toLocaleString()} • BEST: ${bestScore.toLocaleString()} • KILLS: ${careerKills.toLocaleString()} • PARRIES: ${st.parries} • MAX RAIL: ${st.maxRail}x • BOX SPINS: ${st.boxSpins}`;
+      `FINAL SCORE: ${state.score.toLocaleString()} • BEST: ${bestScore.toLocaleString()} • KILLS: ${careerKills.toLocaleString()} • PARRIES: ${st.parries} • MAX RAIL: ${st.maxRail}x • BOX SPINS: ${st.boxSpins}${cs}`;
     document.getElementById('screen-victory').classList.remove('hidden');
   }
 
@@ -5974,10 +6174,11 @@
     const wv = isRemote && remoteWave !== null ? remoteWave : state.wave;
     saveCareerStats(sc, wv);
     const st = state.stats || { parries: 0, maxRail: 0, boxSpins: 0, killedBy: 'VOID HAZARD' };
+    const cs = state.p2 && state.coopStats ? ` &bull; P1 ${state.coopStats.p1Kills} vs P2 ${state.coopStats.p2Kills} KILLS &bull; REVIVES: ${state.coopStats.revives} &bull; PASSES: ${state.coopStats.passes}` : '';
     document.getElementById('over-summary').textContent = `Reached Round ${wv} • High Score: ${bestScore.toLocaleString()} • Best Round: ${careerBestRound}`;
     document.getElementById('over-stats').innerHTML =
       `SCORE ${sc.toLocaleString()} • TOTAL KILLS ${careerKills.toLocaleString()}<br/>` +
-      `<span style="color:var(--muted);font-size:12px;">PARRIES: ${st.parries} &bull; MAX RAIL: ${st.maxRail}x &bull; BOX ROLLS: ${st.boxSpins} &bull; CAUSE: <b style="color:var(--rose)">${st.killedBy}</b></span>`;
+      `<span style="color:var(--muted);font-size:12px;">PARRIES: ${st.parries} &bull; MAX RAIL: ${st.maxRail}x &bull; BOX ROLLS: ${st.boxSpins}${cs} &bull; CAUSE: <b style="color:var(--rose)">${st.killedBy}</b></span>`;
     document.getElementById('screen-over').classList.remove('hidden');
   }
 
