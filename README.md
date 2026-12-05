@@ -7,8 +7,8 @@ Play solo or in **Online 2-Player Co-Op with Voice Chat (PeerJS WebRTC P2P)** fr
 ## Signature Mechanics
 
 1. **Choose Your Ship Frame & Tether Core (Galaxy Hangar):**
-   - **4 Selectable Spaceship Frames:** `UNIT-09 // VANGUARD` (Balanced tether striker), `EVA-01 // BERSERK` (+28% Whip & Rail DMG, -1 Max HP, berserk aura), `SWORDFISH II` (+35% thruster drift speed, quick Dash CD — *"Whatever happens, happens."*), and `NOSTROMO // TITAN` (+2 Max Integrity, +22% Parry radius).
-   - **4 Selectable Tether Cores:** `SOLAR FLYWHEEL`, `GENKI BOMB` (wider blast & slam shockwave), `POCHITA SAW` (+35% continuous rip damage & heavy knockback), and `HOLLOW VIOLET` (+28% faster Slingshot charge & high-velocity Rail pierce).
+   - **4 Selectable Spaceship Frames:** `UNIT-09 // VANGUARD` (Balanced Interceptor), `EVA-01 // BERSERK` (+28% Nova • -1 Max HP), `SWORDFISH II` (+22% Speed Drift — *"See You, Space Tether..."*), and `NOSTROMO // TITAN` (+1 Max HP • +18% Mass).
+   - **4 Selectable Tether Cores:** `SOLAR FLYWHEEL` (Balanced Core), `GENKI BOMB` (+25% Radius Spirit AoE), `POCHITA SAW` (+20% Grind • Fast Hit), and `HOLLOW VIOLET` (+18% Rail Launch Speed).
 2. **S-Train Cohesion, Parry Eye Cues & Orbital Navigation Radar:**
    - **S-Trains & Rail-Bowling:** Herd Swarmers, Splitters, and Bombers into S-curves, then fire a **Rail-Slingshot** through the line for escalating **+8% speed**, radius, and **RAIL TRAIN** Essence payouts.
    - **Tactical Navigation Cues:** Pulsing **Amber Parry Rings (`PARRY [E]`)** highlight enemy projectiles inside your parry window, while **Orbital Compass Chevrons** point toward **Wardens**, **Rare Void Elites**, **Timed Drops**, **Ready `[B]` Box**, and **Downed Co-Op Allies**.
