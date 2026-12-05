@@ -745,6 +745,18 @@
     { id: 'nova', name: 'MAGNETIC NOVA', desc: 'Doubles Repulse Parry Pulse radius (245px) and shocks enemies when releasing Slingshot.' },
     { id: 'split', name: 'BINARY FISSION', desc: 'Heavy impacts against Bosses or Shield Brutes scatter 3 high-velocity plasma shards.' },
     { id: 'hypercharge', name: 'OVERCLOCK CORE', desc: 'Cuts Dash & Parry cooldowns by 40% and charges [Q] Overdrive 50% faster.' },
+    { id: 'ricochet', name: 'KINETIC RICOCHET', desc: 'Orbs rebound off arena walls at 1.35x speed with instant 0.28s pierce overcharge.' },
+    { id: 'halo', name: 'PHOTON HALO', desc: 'Two rotating orbit-shields circle your ship core, batting enemy bullets on contact.' },
+    { id: 'chain', name: 'ARC DISCHARGE', desc: 'High-speed orb hits arc chain-lightning to up to 3 nearby enemies for 45% splash.' },
+    { id: 'magnet', name: 'MAGNETIC HARVEST', desc: 'Pulls Gravity Mines smoothly toward your orb, extends combo timer +3s, and curves shots.' },
+    { id: 'aftershock', name: 'SEISMIC DASH', desc: 'Whip-Dashing releases a 150px shockwave blasting enemies back and dealing heavy stun.' },
+    { id: 'timestop', name: 'PHASE FRACTURE', desc: 'Taking a hit or hitting 100% Overdrive triggers 1.2s of bullet-time focus & clears nearby fire.' },
+    { id: 'berserk', name: 'CRITICAL MASS', desc: 'Below 3 Integrity or at S+ Style Rank, orb speed and kinetic damage gain +45% power.' },
+    { id: 'mirror', name: 'ECHO CLONE', desc: 'Slingshot launches drop a volatile hologram at your core that detonates 0.45s later.' },
+    { id: 'vampiric', name: 'MOMENTUM DRAIN', desc: 'Every batted bullet grants +4% Overdrive and extends active Overdrive by +0.35s.' },
+    { id: 'gravitywell', name: 'ANOMALY REEL', desc: 'Holding Magnet-Reel warps incoming enemy bullets outward and drags swarmers off-target.' },
+    { id: 'orbitalflare', name: 'SOLAR FLARE', desc: 'Every 3rd Slingshot erupts with 4 radial plasma fireballs shooting outward from the orb.' },
+    { id: 'titanium', name: 'AEGIS PLATING', desc: 'Grants +2 Max Integrity immediately and doubles post-damage invulnerability (2.2s).' },
   ];
 
   const STORY_WAVES = {
@@ -892,6 +904,9 @@
       callouts: [],
       vortices: [],
       arcs: [],
+      echoes: [],
+      haloAngle: 0,
+      slingshotCount: 0,
       sawAngle: 0,
     };
     state.orbs.push(makeOrb(W * 0.5 + 140, H * 0.5, '#38bdf8', 1.0));
@@ -927,9 +942,14 @@
   function addStyle(pts, label, x, y, col) {
     state.stylePts = Math.min(100, state.stylePts + pts);
     state.combo = Math.min(8.0, +(state.combo + 0.16).toFixed(2));
-    state.comboTimer = 4.0;
+    state.comboTimer = state.mods.has('magnet') ? 7.0 : 4.0;
     const odMul = state.mods.has('hypercharge') ? 1.5 : 1.0;
+    const prevOd = state.overdrive;
     if (state.overdriveTimer <= 0) state.overdrive = Math.min(100, state.overdrive + pts * 0.65 * odMul);
+    if (prevOd < 100 && state.overdrive >= 100 && state.mods.has('timestop')) {
+      state.slowMo = Math.max(state.slowMo, 1.2);
+      addCallout(state.player.x, state.player.y - 34, 'PHASE FRACTURE!', '#38bdf8', 1.2);
+    }
     if (label && x !== undefined) addCallout(x, y, label, col || '#fbbf24');
   }
 
@@ -982,11 +1002,15 @@
 
     for (let i = 0; i < count; i++) {
       const r = Math.random();
-      if (w >= 4 && r < 0.14) q.push('stalker');
-      else if (w >= 3 && r < 0.28) q.push('leech');
-      else if (w >= 2 && r < 0.45) q.push('lancer');
-      else if (w >= 2 && r < 0.59) q.push('aegis');
-      else if (w >= 2 && r < 0.69) q.push('mine');
+      if (w >= 8 && r < 0.10) q.push('pulsar');
+      else if (w >= 7 && r < 0.21) q.push('turret');
+      else if (w >= 5 && r < 0.32) q.push('bomber');
+      else if (w >= 4 && r < 0.44) q.push('splitter');
+      else if (w >= 4 && r < 0.55) q.push('stalker');
+      else if (w >= 3 && r < 0.67) q.push('leech');
+      else if (w >= 2 && r < 0.79) q.push('lancer');
+      else if (w >= 2 && r < 0.88) q.push('aegis');
+      else if (w >= 2 && r < 0.94) q.push('mine');
       else q.push('swarmer');
     }
     state.waveQueue = q;
@@ -1040,6 +1064,26 @@
       state.enemies.push({
         type, x, y, vx: 0, vy: 0, r: 16, hp: 60 * hpBoost, maxHp: 60 * hpBoost,
         color: '#2dd4bf', stun: 0, blinkTimer: 1.2, blinkCharge: 0, targetX: 0, targetY: 0,
+      });
+    } else if (type === 'splitter') {
+      state.enemies.push({
+        type, x, y, vx: 0, vy: 0, r: 21, hp: 82 * hpBoost, maxHp: 82 * hpBoost,
+        color: '#34d399', angle: 0, stun: 0, spin: 0,
+      });
+    } else if (type === 'bomber') {
+      state.enemies.push({
+        type, x, y, vx: 0, vy: 0, r: 19, hp: 70 * hpBoost, maxHp: 70 * hpBoost,
+        color: '#f97316', stun: 0, pulse: 0,
+      });
+    } else if (type === 'turret') {
+      state.enemies.push({
+        type, x: clamp(x, 95, W - 95), y: clamp(y, 95, H - 95), vx: 0, vy: 0, r: 24,
+        hp: 115 * hpBoost, maxHp: 115 * hpBoost, color: '#f472b6', stun: 0, angle: 0, burstCd: 1.8, shotsLeft: 0, shotCd: 0,
+      });
+    } else if (type === 'pulsar') {
+      state.enemies.push({
+        type, x: clamp(x, 90, W - 90), y: clamp(y, 90, H - 90), vx: 0, vy: 0, r: 22,
+        hp: 120 * hpBoost, maxHp: 120 * hpBoost, color: '#60a5fa', stun: 0, waveCd: 2.4,
       });
     } else if (type === 'archon') {
       state.enemies.push({
@@ -1173,6 +1217,20 @@
       p.charge = 1.0;
       state.arcs.push({ ax: p.x, ay: p.y, bx: p.x + p.dashVx * 0.16, by: p.y + p.dashVy * 0.16, life: 0.35 });
     }
+    if (state.mods.has('aftershock')) {
+      grid.impulse(p.x, p.y, 220, 480);
+      state.vortices.push({ x: p.x, y: p.y, r: 15, maxR: 155, life: 0.24, maxLife: 0.24, color: '#fb923c', type: 'ring' });
+      for (let i = state.enemies.length - 1; i >= 0; i--) {
+        const e = state.enemies[i];
+        const edx = e.x - p.x, edy = e.y - p.y;
+        const ed = Math.hypot(edx, edy);
+        if (ed > 0 && ed < 155) {
+          damageEnemy(e, 55, (edx / ed) * 480, (edy / ed) * 480, 0.7);
+          e.stun = 0.55;
+          if (e.hp <= 0) killEnemy(e, i);
+        }
+      }
+    }
   }
 
   function triggerPulse() {
@@ -1214,6 +1272,10 @@
       sfx.playParry();
       state.hitStop = 0.04;
       addStyle(14 * parried, `PULSE PARRY x${parried}!`, p.x, p.y - 26, '#38bdf8');
+      if (state.mods.has('vampiric')) {
+        if (state.overdriveTimer > 0) state.overdriveTimer += 0.35 * parried;
+        else state.overdrive = Math.min(100, state.overdrive + 4 * parried);
+      }
       if (state.mods.has('overparry')) triggerOverparry(p.x, p.y);
     } else {
       sfx.playDash();
@@ -1224,7 +1286,9 @@
     const p = state.player;
     const ch = p.charge;
     if (ch < 0.12) { p.charge = 0; return; }
-    const power = (740 + ch * 1480) * (state.overdriveTimer > 0 ? 1.25 : 1.0);
+    state.slingshotCount++;
+    const berserkMul = state.mods.has('berserk') && (p.hp < 3 || state.stylePts >= 58) ? 1.45 : 1.0;
+    const power = (740 + ch * 1480) * (state.overdriveTimer > 0 ? 1.25 : 1.0) * berserkMul;
     for (const orb of state.orbs) {
       const aim = getAimPoint(orb.x, orb.y);
       const dx = aim.x - orb.x, dy = aim.y - orb.y;
@@ -1233,6 +1297,18 @@
       orb.vy = (dy / len) * power;
       orb.overcharged = 0.58;
       spawnParticles(orb.x, orb.y, '#fbbf24', 14, 320, 3.4);
+      if (state.mods.has('orbitalflare') && state.slingshotCount % 3 === 0) {
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2 + orb.spin;
+          state.bullets.push({
+            x: orb.x, y: orb.y, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640,
+            r: 6.5, friendly: true, dmg: 65, color: '#fb923c', life: 1.4,
+          });
+        }
+      }
+    }
+    if (state.mods.has('mirror')) {
+      state.echoes.push({ x: p.x, y: p.y, life: 0.45, maxLife: 0.45 });
     }
     if (state.mods.has('nova')) {
       for (const e of state.enemies) {
@@ -1378,10 +1454,19 @@
         orb.x += orb.vx * subDt;
         orb.y += orb.vy * subDt;
 
-        if (orb.x < orb.r) { orb.x = orb.r; orb.vx = Math.abs(orb.vx) * 0.88; grid.impulse(orb.x, orb.y, 120, 140); }
-        if (orb.x > W - orb.r) { orb.x = W - orb.r; orb.vx = -Math.abs(orb.vx) * 0.88; grid.impulse(orb.x, orb.y, 120, 140); }
-        if (orb.y < orb.r) { orb.y = orb.r; orb.vy = Math.abs(orb.vy) * 0.88; grid.impulse(orb.x, orb.y, 120, 140); }
-        if (orb.y > H - orb.r) { orb.y = H - orb.r; orb.vy = -Math.abs(orb.vy) * 0.88; grid.impulse(orb.x, orb.y, 120, 140); }
+        const bounceMul = state.mods.has('ricochet') ? 1.35 : 0.88;
+        let hitWall = false;
+        if (orb.x < orb.r) { orb.x = orb.r; orb.vx = Math.abs(orb.vx) * bounceMul; hitWall = true; }
+        if (orb.x > W - orb.r) { orb.x = W - orb.r; orb.vx = -Math.abs(orb.vx) * bounceMul; hitWall = true; }
+        if (orb.y < orb.r) { orb.y = orb.r; orb.vy = Math.abs(orb.vy) * bounceMul; hitWall = true; }
+        if (orb.y > H - orb.r) { orb.y = H - orb.r; orb.vy = -Math.abs(orb.vy) * bounceMul; hitWall = true; }
+        if (hitWall) {
+          grid.impulse(orb.x, orb.y, 120, 140);
+          if (state.mods.has('ricochet')) {
+            orb.overcharged = Math.max(orb.overcharged, 0.28);
+            spawnParticles(orb.x, orb.y, '#38bdf8', 7, 220, 2.8);
+          }
+        }
 
         const ndx = orb.x - p.x, ndy = orb.y - p.y;
         const ndist = Math.hypot(ndx, ndy);
@@ -1410,6 +1495,62 @@
     for (const orb of state.orbs) {
       orb.trail.push({ x: orb.x, y: orb.y });
       if (orb.trail.length > 16) orb.trail.shift();
+    }
+
+    // Photon Halo rotating shield nodes around core
+    if (mode === 'playing' && state.mods.has('halo')) {
+      state.haloAngle += dt * 4.4;
+      for (let k = 0; k < 2; k++) {
+        const ha = state.haloAngle + k * Math.PI;
+        const hx = p.x + Math.cos(ha) * 44;
+        const hy = p.y + Math.sin(ha) * 44;
+        for (const b of state.bullets) {
+          if (b.friendly) continue;
+          if ((b.x - hx) ** 2 + (b.y - hy) ** 2 < (b.r + 14) ** 2) {
+            const aim = getAimPoint(b.x, b.y);
+            const l = Math.hypot(aim.x - b.x, aim.y - b.y) || 1;
+            const bSpd = Math.max(820, Math.hypot(b.vx, b.vy) * 2.2);
+            b.vx = ((aim.x - b.x) / l) * bSpd;
+            b.vy = ((aim.y - b.y) / l) * bSpd;
+            b.friendly = true; b.color = '#fde047'; b.dmg = 75;
+            sfx.playParry();
+            addStyle(10, 'HALO PARRY!', hx, hy - 14, '#fde047');
+          }
+        }
+      }
+    }
+
+    // Anomaly Reel: holding Magnet-Reel warps enemy fire & pulls small swarmers outward
+    if (mode === 'playing' && reeling && state.mods.has('gravitywell')) {
+      for (const b of state.bullets) {
+        if (b.friendly) continue;
+        const dx = b.x - p.x, dy = b.y - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 0 && d < 220) {
+          b.vx += (dx / d) * 680 * dt;
+          b.vy += (dy / d) * 680 * dt;
+        }
+      }
+    }
+
+    // Echo Clone delayed detonations
+    for (let i = state.echoes.length - 1; i >= 0; i--) {
+      const ec = state.echoes[i];
+      ec.life -= dt;
+      if (ec.life <= 0) {
+        grid.impulse(ec.x, ec.y, 210, 420);
+        spawnParticles(ec.x, ec.y, '#818cf8', 24, 380, 3.6);
+        state.vortices.push({ x: ec.x, y: ec.y, r: 15, maxR: 170, life: 0.25, maxLife: 0.25, color: '#818cf8', type: 'ring' });
+        for (let ei = state.enemies.length - 1; ei >= 0; ei--) {
+          const e = state.enemies[ei];
+          const d = Math.hypot(e.x - ec.x, e.y - ec.y);
+          if (d < 170) {
+            damageEnemy(e, 95, ((e.x - ec.x) / (d || 1)) * 420, ((e.y - ec.y) / (d || 1)) * 420, 0.7);
+            if (e.hp <= 0) killEnemy(e, ei);
+          }
+        }
+        state.echoes.splice(i, 1);
+      }
     }
 
     // Orbital Saw satellite
@@ -1523,6 +1664,11 @@
           e.angle += clamp(diff, -5.2 * dt, 5.2 * dt);
         }
       } else if (e.type === 'mine') {
+        if (!e.armed && state.mods.has('magnet') && state.orbs[0]) {
+          const mx = state.orbs[0].x - e.x, my = state.orbs[0].y - e.y;
+          const md = Math.hypot(mx, my) || 1;
+          if (md < 280) { e.vx += (mx / md) * 190 * dt; e.vy += (my / md) * 190 * dt; }
+        }
         if (e.armed) {
           e.fuse -= dt;
           let hitOther = false;
@@ -1588,6 +1734,56 @@
               e.targetX = clamp(p.x + Math.cos(randA) * 185, 50, W - 50);
               e.targetY = clamp(p.y + Math.sin(randA) * 185, 50, H - 50);
               e.blinkCharge = 0.65;
+            }
+          }
+        }
+      } else if (e.type === 'splitter') {
+        e.spin += dt * 3.5;
+        if (e.stun <= 0) {
+          e.vx += (nx * 140 - e.vx) * 2.5 * dt;
+          e.vy += (ny * 140 - e.vy) * 2.5 * dt;
+        }
+      } else if (e.type === 'bomber') {
+        e.pulse += dt * 7;
+        if (e.stun <= 0) {
+          e.vx += (nx * 190 - e.vx) * 2.8 * dt;
+          e.vy += (ny * 190 - e.vy) * 2.8 * dt;
+        }
+      } else if (e.type === 'turret') {
+        e.angle = Math.atan2(dy, dx);
+        if (e.stun <= 0) {
+          if (e.shotsLeft > 0) {
+            e.shotCd -= dt;
+            if (e.shotCd <= 0) {
+              e.shotsLeft--;
+              e.shotCd = 0.24;
+              for (const off of [-0.14, 0.14]) {
+                const a = e.angle + off;
+                state.bullets.push({
+                  x: e.x + Math.cos(a) * e.r, y: e.y + Math.sin(a) * e.r,
+                  vx: Math.cos(a) * 430, vy: Math.sin(a) * 430,
+                  r: 5.5, friendly: false, dmg: 1, color: '#f472b6', life: 4.5,
+                });
+              }
+            }
+          } else {
+            e.burstCd -= dt;
+            if (e.burstCd <= 0) { e.shotsLeft = 3; e.shotCd = 0; e.burstCd = 2.2; }
+          }
+        }
+      } else if (e.type === 'pulsar') {
+        if (e.stun <= 0) {
+          e.vx += ((W * 0.5 - e.x) * 0.25 + nx * 60 - e.vx) * 1.8 * dt;
+          e.vy += ((H * 0.5 - e.y) * 0.25 + ny * 60 - e.vy) * 1.8 * dt;
+          e.waveCd -= dt;
+          if (e.waveCd <= 0) {
+            e.waveCd = 3.0;
+            state.vortices.push({ x: e.x, y: e.y, r: 16, maxR: 230, life: 0.35, maxLife: 0.35, color: '#60a5fa', type: 'ring' });
+            grid.impulse(e.x, e.y, 240, 380);
+            for (const orb of state.orbs) {
+              const odx = orb.x - e.x, ody = orb.y - e.y;
+              const od = Math.hypot(odx, ody);
+              if (od > 0 && od < 230) { orb.vx += (odx / od) * 520; orb.vy += (ody / od) * 520; }
             }
           }
         }
@@ -1856,6 +2052,10 @@
         grid.impulse(b.x, b.y, 130, 210);
         spawnParticles(b.x, b.y, '#fbbf24', 10, 260, 3);
         addStyle(14, battedCount === 1 ? 'BATTED x2.5!' : null, b.x, b.y - 16, '#fbbf24');
+        if (state.mods.has('vampiric')) {
+          if (state.overdriveTimer > 0) state.overdriveTimer += 0.35;
+          else state.overdrive = Math.min(100, state.overdrive + 4);
+        }
         if (state.mods.has('overparry') && battedCount === 1) triggerOverparry(b.x, b.y);
       }
     }
@@ -1863,6 +2063,7 @@
 
     // 2. Crush / Punt enemies by kinetic energy (velocity^1.45)
     const speedNorm = clamp(spd / 1100, 0.1, 2.0);
+    const berserkMul = state.mods.has('berserk') && (state.player.hp < 3 || state.stylePts >= 58) ? 1.45 : 1.0;
     for (let ei = state.enemies.length - 1; ei >= 0; ei--) {
       const e = state.enemies[ei];
       if (e.hitCooldown > 0) continue;
@@ -1879,9 +2080,8 @@
           continue;
         }
 
-        let dmg = (24 + Math.pow(spd / 215, 1.45) * 34) * orb.mass * (odActive ? 1.45 : 1.0);
+        let dmg = (24 + Math.pow(spd / 215, 1.45) * 34) * orb.mass * (odActive ? 1.45 : 1.0) * berserkMul;
 
-        // Archon Phase-1 Mirror Barrier deflects weak slow taps!
         if (e.type === 'archon' && e.phase === 1 && spd < 460 && orb.overcharged <= 0) {
           dmg *= 0.22;
           orb.vx *= -0.9; orb.vy *= -0.9;
@@ -1889,7 +2089,6 @@
           addCallout(e.x, e.y - 52, 'WHIP FASTER! SHIELD!', '#fb7185', 0.9);
         }
 
-        // Front shield check on Aegis brutes
         if (e.type === 'aegis' && orb.overcharged <= 0) {
           const hitAngle = Math.atan2(orb.y - e.y, orb.x - e.x);
           const diff = Math.abs(((hitAngle - e.angle + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
@@ -1909,6 +2108,19 @@
               x: e.x, y: e.y, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620,
               r: 5, friendly: true, homing: true, dmg: 42, color: '#38bdf8', life: 1.4,
             });
+          }
+        }
+
+        if (state.mods.has('chain') && spd > 420) {
+          let chains = 0;
+          for (let ci = state.enemies.length - 1; ci >= 0 && chains < 3; ci--) {
+            const ce = state.enemies[ci];
+            if (ce === e) continue;
+            if ((ce.x - e.x) ** 2 + (ce.y - e.y) ** 2 < 195 * 195) {
+              ce.hp -= dmg * 0.45;
+              state.arcs.push({ ax: e.x, ay: e.y, bx: ce.x, by: ce.y, life: 0.22 });
+              chains++;
+            }
           }
         }
 
@@ -1968,9 +2180,28 @@
     state.killsInChain++;
     state.killsSinceSiphon++;
     const boss = isBossType(e.type);
-    const basePts = boss ? 2400 : e.type === 'aegis' ? 200 : e.type === 'stalker' || e.type === 'leech' ? 160 : 95;
+    const basePts = boss ? 2400 : e.type === 'aegis' || e.type === 'turret' || e.type === 'pulsar' ? 200 : e.type === 'stalker' || e.type === 'leech' || e.type === 'splitter' ? 160 : 95;
     state.score += Math.round(basePts * state.combo);
     addStyle(boss ? 40 : 10, boss ? 'WARDEN ANNIHILATED!' : null, e.x, e.y, e.color);
+
+    if (e.type === 'splitter') {
+      for (let k = 0; k < 2; k++) {
+        const a = Math.random() * Math.PI * 2;
+        state.enemies.push({
+          type: 'swarmer', x: e.x + Math.cos(a) * 18, y: e.y + Math.sin(a) * 18,
+          vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, r: 10, hp: 24, maxHp: 24,
+          color: '#34d399', angle: a, stun: 0.12, flank: k === 0 ? 1 : -1, lungeCd: 1.0,
+        });
+      }
+    } else if (e.type === 'bomber') {
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        state.bullets.push({
+          x: e.x, y: e.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210,
+          r: 7, friendly: false, dmg: 1, color: '#f97316', life: 4.5,
+        });
+      }
+    }
 
     if (state.mods.has('siphon') && state.killsSinceSiphon >= 10) {
       state.killsSinceSiphon = 0;
@@ -2002,11 +2233,16 @@
   function hurtPlayer(sx, sy) {
     const p = state.player;
     p.hp--;
-    p.invuln = 1.15;
+    p.invuln = state.mods.has('titanium') ? 2.2 : 1.15;
     state.hitStop = 0.065;
     state.shake = 14;
     state.stylePts = Math.max(0, state.stylePts - 30);
     state.combo = Math.max(1.0, state.combo * 0.6);
+    if (state.mods.has('timestop')) {
+      state.slowMo = Math.max(state.slowMo, 1.2);
+      state.bullets = state.bullets.filter(b => b.friendly || (b.x - p.x) ** 2 + (b.y - p.y) ** 2 > 220 * 220);
+      addCallout(p.x, p.y - 32, 'PHASE FRACTURE!', '#38bdf8', 1.15);
+    }
     sfx.playDamage();
     grid.impulse(p.x, p.y, 260, 480);
     spawnParticles(p.x, p.y, '#fb7185', 26, 420, 3.5);
@@ -2181,6 +2417,29 @@
       ctx.restore();
     }
 
+    // Echo Clone holograms
+    for (const ec of state.echoes) {
+      ctx.save();
+      ctx.strokeStyle = '#818cf8';
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = clamp(ec.life / ec.maxLife, 0.2, 1);
+      ctx.beginPath(); ctx.arc(ec.x, ec.y, 16 + (1 - ec.life / ec.maxLife) * 24, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Photon Halo shield nodes around core
+    if (state.mods.has('halo')) {
+      for (let k = 0; k < 2; k++) {
+        const ha = state.haloAngle + k * Math.PI;
+        const hx = p.x + Math.cos(ha) * 44, hy = p.y + Math.sin(ha) * 44;
+        ctx.save();
+        ctx.translate(hx, hy); ctx.rotate(ha);
+        ctx.fillStyle = '#fde047'; ctx.shadowColor = '#fde047'; ctx.shadowBlur = 14;
+        ctx.fillRect(-5, -11, 10, 22);
+        ctx.restore();
+      }
+    }
+
     // Player Core
     for (let i = 0; i < p.trail.length; i++) {
       const t = p.trail[i];
@@ -2279,6 +2538,34 @@
         ctx.beginPath();
         ctx.moveTo(e.r, 0); ctx.lineTo(-e.r * 0.6, e.r * 0.9); ctx.lineTo(-e.r * 0.2, 0); ctx.lineTo(-e.r * 0.6, -e.r * 0.9);
         ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (e.type === 'splitter') {
+        ctx.rotate(e.spin);
+        ctx.beginPath();
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2;
+          ctx[k === 0 ? 'moveTo' : 'lineTo'](Math.cos(a) * e.r, Math.sin(a) * e.r);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.stroke();
+      } else if (e.type === 'bomber') {
+        const sc = 1 + 0.14 * Math.sin(e.pulse);
+        ctx.scale(sc, sc);
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.32)';
+        ctx.beginPath(); ctx.arc(0, 0, e.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+      } else if (e.type === 'turret') {
+        ctx.rotate(e.angle);
+        if (e.burstCd < 0.55) {
+          ctx.beginPath(); ctx.moveTo(e.r, -6); ctx.lineTo(360, -35); ctx.moveTo(e.r, 6); ctx.lineTo(360, 35);
+          ctx.strokeStyle = 'rgba(244, 114, 182, 0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+        ctx.strokeStyle = e.color; ctx.lineWidth = 2.5;
+        ctx.fillRect(-e.r * 0.75, -e.r * 0.75, e.r * 1.5, e.r * 1.5);
+        ctx.strokeRect(-e.r * 0.75, -e.r * 0.75, e.r * 1.5, e.r * 1.5);
+      } else if (e.type === 'pulsar') {
+        ctx.beginPath(); ctx.arc(0, 0, e.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, e.r * 0.48, 0, Math.PI * 2); ctx.stroke();
       } else if (e.type === 'archon') {
         ctx.beginPath(); ctx.arc(0, 0, e.r * 0.68, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.rotate(e.ringAngle);
@@ -2441,10 +2728,13 @@
     state.mods.add(id);
     if (id === 'twin' && state.orbs.length < 2) {
       state.orbs.push(makeOrb(state.player.x - 130, state.player.y, '#c084fc', 0.85));
+    } else if (id === 'titanium' && !alreadyHad) {
+      state.player.maxHp = Math.min(10, state.player.maxHp + 2);
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
     } else if (id === 'reach' || alreadyHad) {
       for (const o of state.orbs) { o.mass *= 1.22; o.r = Math.min(34, o.r * 1.12); }
       if (alreadyHad) {
-        state.player.maxHp = Math.min(8, state.player.maxHp + 1);
+        state.player.maxHp = Math.min(10, state.player.maxHp + 1);
         state.player.hp = state.player.maxHp;
       }
     }

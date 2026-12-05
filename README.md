@@ -17,8 +17,8 @@ Play as **Unit-09** breaching Obsidian Station across a **3-Act / 9-Wave Story C
    - **`Space` / `Shift`:** Whip-Dash; **`E` / `K`:** Repulse Parry Pulse (batted shots auto-lock nearest enemy).
 3. **`WASD + MOUSE`:** Classic dual flight + cursor aim.
 
-- **`Q` / `[Q] NOVA`:** Trigger **Overdrive Beat Drop** at 100% charge (5.5s golden enlarged piercing orbs + 50% slowed enemy fire + full 132 BPM synth drop)
-- **`1` / `2` / `3`:** Draft between-wave superpowers (`Twin Singularity`, `Tesla Tether`, `Gravity Slam`, `Blood Siphon`, `Magnetic Nova`, `Binary Fission`, `Overclock Core`, etc.)
+- **`Q` / `[Q] NOVA`:** Trigger **Overdrive Beat Drop** at 100% charge (5.5s golden enlarged piercing orbs + 52% slowed enemy fire + full 132 BPM synth drop)
+- **`1` / `2` / `3`:** Draft between-wave from **24 superpowers** (`Twin Singularity`, `Kinetic Ricochet`, `Photon Halo`, `Arc Discharge`, `Phase Fracture`, `Echo Clone`, `Blood Siphon`, `Solar Flare`, etc.) across 10+ escalating enemy types (`Mitosis Splitters`, `Volatile Bombers`, `Prism Pylons`, `Grav-Disruptors`, `Blink-Stalkers`, `Null-Leeches`, plus 3 Wardens)
 - **`Esc` / `P`:** Open in-game Stop / Pause menu (switch controls, view key guide, resume, restart, or return to main menu)
 - **`C`:** Cycle control mode · **`M`:** Toggle adaptive beat & synth engine
 
