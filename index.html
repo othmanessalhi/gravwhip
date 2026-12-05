@@ -5547,7 +5547,7 @@
     // Tactical Navigation Cues & Parry Proximity Eye Cues
     if (mode === 'playing') {
       const navP = net.isGuest && state.p2 ? state.p2 : state.player;
-      if (navP && !navP.downed) {
+      if (navP && (navP.downedTimer || 0) <= 0) {
         if (navP.pulseCd <= 0) {
           let closestB = null, closestDist = 115;
           for (const b of state.bullets) {
@@ -5626,8 +5626,9 @@
         if (state.box && !state.box.spinning && (state.essence || 0) >= BOX_COST) {
           drawNavCue(state.box.x, state.box.y, '#d4b475', `[${shortKey('box')}] BOX READY`, 54, false);
         }
-        if (state.p2 && state.p2.downed && !net.isGuest) {
-          drawNavCue(state.p2.x, state.p2.y, '#2dd4bf', 'REVIVE P2', 74, true);
+        const downedMate = net.isGuest ? state.player : state.p2;
+        if (downedMate && (downedMate.downedTimer || 0) > 0) {
+          drawNavCue(downedMate.x, downedMate.y, '#4fa69b', 'REVIVE MATE', 74, true);
         }
       }
     }
