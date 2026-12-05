@@ -1311,7 +1311,7 @@
   ];
 
   const DIFF_CFGS = {
-    standard: { label: 'STANDARD', hp: 4, spd: 1.12, swm: 1.16, ess: 1.0, startWave: 1 },
+    standard: { label: 'STANDARD', hp: 4, spd: 1.00, swm: 1.00, ess: 1.0, startWave: 1 },
     nightmare: { label: 'NIGHTMARE', hp: 3, spd: 1.50, swm: 1.45, ess: 1.35, startWave: 1 },
     voidcursed: { label: 'VOID-CURSED', hp: 3, spd: 1.65, swm: 1.60, ess: 1.70, startWave: 7 },
   };
@@ -2463,7 +2463,7 @@
     const q = [];
     const coopMul = net.active ? 1.35 : 1.0;
     const dCfg = net.active ? DIFF_CFGS.standard : (DIFF_CFGS[difficulty] || DIFF_CFGS.standard);
-    const count = Math.round((13 + Math.floor(w * 4.9)) * coopMul * dCfg.swm);
+    const count = Math.round((w <= 5 ? (10 + Math.floor(w * 4.2)) : (13 + Math.floor(w * 4.9))) * coopMul * dCfg.swm);
     const isBoss = (w % 3 === 0 || w === 20);
     if (w === 1 || w % 3 === 1) state.secondWindUsed = false;
     state.bounty = rollBounty(w);
@@ -2520,7 +2520,7 @@
         else if (w >= 6 && r < rareChance + 0.19) q.push('turret');
         else if (w >= 5 && r < rareChance + 0.29) q.push('bomber');
         else if (w >= 4 && r < rareChance + 0.40) q.push('splitter');
-        else if (w >= 4 && r < rareChance + 0.50) q.push('stalker');
+        else if (w >= 5 && r < rareChance + 0.50) q.push('stalker');
         else if (w >= 3 && r < rareChance + 0.59) q.push('leech');
         else if (w >= 2 && r < rareChance + 0.70) q.push('lancer');
         else if (w >= 2 && r < rareChance + 0.76) q.push('aegis');
@@ -2558,7 +2558,7 @@
     if (type === 'swarmer') {
       state.enemies.push({
         type, x, y, vx: 0, vy: 0, r: 14, hp: 40 * hpBoost, maxHp: 40 * hpBoost,
-        color: '#fb7185', angle: 0, stun: 0, flank: Math.random() < 0.5 ? 1 : -1, lungeCd: 1.2 + Math.random() * 1.2,
+        color: '#fb7185', angle: 0, stun: 0, spawnGrace: 0.85, lungeWarn: 0, flank: Math.random() < 0.5 ? 1 : -1, lungeCd: 1.8 + Math.random() * 1.1,
       });
     } else if (type === 'lancer') {
       state.enemies.push({
@@ -3613,7 +3613,7 @@
     state.leechSlow = 1.0;
     state.orbSlow = 1.0;
     const dCfg = net.active ? DIFF_CFGS.standard : (DIFF_CFGS[difficulty] || DIFF_CFGS.standard);
-    const enemySpdBoost = dCfg.spd * (1 + Math.min(1.15, Math.max(0, state.wave - 2) * 0.055));
+    const enemySpdBoost = dCfg.spd * (1 + Math.min(1.25, Math.max(0, state.wave - 3) * 0.068));
     const bulletSpdMul = (net.active ? 1.0 : (dCfg.spd > 1.3 ? 1.18 : 1.0)) * (1 + Math.min(0.68, Math.max(0, state.wave - 1) * 0.036));
     const sentinels = state.enemies.filter(s => s.type === 'sentinel' && s.stun <= 0);
     let activeBoss = null;
@@ -3665,20 +3665,31 @@
       }
 
       if (e.type === 'swarmer') {
+        e.spawnGrace = Math.max(0, (e.spawnGrace || 0) - dt);
         if (e.stun <= 0) {
-          e.lungeCd -= dt;
-          if (e.lungeCd <= 0 && dist < 265) {
-            // Sudden predictive flank lunge
-            e.vx = nx * 650 + tgtP.vx * 0.34;
-            e.vy = ny * 650 + tgtP.vy * 0.34;
-            e.lungeCd = 2.1 + Math.random() * 1.0;
+          if (e.lungeWarn > 0) {
+            e.lungeWarn -= dt;
+            e.vx *= 0.72; e.vy *= 0.72;
+            e.hitFlash = 0.05;
+            if (e.lungeWarn <= 0) {
+              const lSpd = state.wave <= 4 ? 545 : 650;
+              e.vx = nx * lSpd + tgtP.vx * 0.28;
+              e.vy = ny * lSpd + tgtP.vy * 0.28;
+              e.lungeCd = 2.2 + Math.random() * 1.0;
+            }
           } else {
-            // CoD-style trail + subtle flank curve so weaving S-curves piles them tight!
-            const sp = 245 + state.wave * 11;
-            const curve = dist > 155 ? 0.24 * e.flank : 0.06;
-            const tx = (nx - ny * curve) * sp + trainFx, ty = (ny + nx * curve) * sp + trainFy;
-            e.vx += (tx - e.vx) * 4.0 * dt;
-            e.vy += (ty - e.vy) * 4.0 * dt;
+            if (e.spawnGrace <= 0) e.lungeCd -= dt;
+            if (e.lungeCd <= 0 && dist < 245 && e.spawnGrace <= 0) {
+              e.lungeWarn = 0.24;
+              spawnParticles(e.x, e.y, '#d4b475', 5, 110, 2.2);
+            } else {
+              // CoD-style trail + subtle flank curve so weaving S-curves piles them tight!
+              const sp = (state.wave <= 3 ? 218 : 242) + state.wave * 11;
+              const curve = dist > 155 ? 0.24 * e.flank : 0.06;
+              const tx = (nx - ny * curve) * sp + trainFx, ty = (ny + nx * curve) * sp + trainFy;
+              e.vx += (tx - e.vx) * 4.0 * dt;
+              e.vy += (ty - e.vy) * 4.0 * dt;
+            }
           }
         }
         e.angle = Math.atan2(e.vy, e.vx);
@@ -3698,7 +3709,7 @@
             e.aimTimer = Math.max(0.95, 1.75 - state.wave * 0.045);
             const leadX = p.x + p.vx * 0.34 - e.x, leadY = p.y + p.vy * 0.34 - e.y;
             const baseA = Math.atan2(leadY, leadX);
-            const fan = state.wave >= 10 ? [-0.21, -0.07, 0.07, 0.21] : (state.wave >= 4 ? [-0.15, 0, 0.15] : [0]);
+            const fan = state.wave >= 10 ? [-0.21, -0.07, 0.07, 0.21] : (state.wave >= 5 ? [-0.15, 0, 0.15] : [0]);
             const bSpd = 530 * bulletSpdMul;
             for (const off of fan) {
               const a = baseA + off;
@@ -3856,18 +3867,19 @@
         if (e.stun <= 0) {
           e.chargeCd -= dt;
           if (e.chargeCd <= 0) {
-            e.vx = nx * (e.phase === 2 ? 730 : 540);
-            e.vy = ny * (e.phase === 2 ? 730 : 540);
-            e.chargeCd = e.phase === 2 ? 2.2 : 3.4;
+            const cSpd = e.phase === 2 ? (state.wave <= 4 ? 590 : 730) : 540;
+            e.vx = nx * cSpd;
+            e.vy = ny * cSpd;
+            e.chargeCd = e.phase === 2 ? 2.4 : 3.4;
           } else {
             e.vx += (nx * 105 - e.vx) * 2.2 * dt;
             e.vy += (ny * 105 - e.vy) * 2.2 * dt;
           }
           e.fireTimer -= dt;
           if (e.fireTimer <= 0) {
-            e.fireTimer = e.phase === 2 ? 0.92 : 1.30;
-            const n = e.phase === 2 ? 16 : 12;
-            const bSpd = (e.phase === 2 ? 375 : 315) * bulletSpdMul;
+            e.fireTimer = e.phase === 2 ? (state.wave <= 4 ? 1.05 : 0.92) : 1.30;
+            const n = e.phase === 2 ? (state.wave <= 4 ? 10 : 16) : 12;
+            const bSpd = (e.phase === 2 ? 360 : 315) * bulletSpdMul;
             for (let k = 0; k < n; k++) {
               const a = e.ringAngle + (k / n) * Math.PI * 2;
               state.bullets.push({
@@ -5805,7 +5817,7 @@
     mode = 'draft';
     sfx.updateHum(0, false);
     mouse.down = false;
-    const healAmt = state.wave % 3 === 0 ? 1 : 0;
+    const healAmt = (state.wave <= 3 || state.wave % 3 === 0) ? 1 : 0;
     if (!isRemote) {
       state.player.downedTimer = 0;
       state.player.hp = Math.max(1, state.player.hp);
