@@ -1229,12 +1229,12 @@
     { id: 'saw', name: 'ORBITAL SAW', desc: 'Spawns a fast orbiting razor satellite around your primary heavy orb.' },
     { id: 'tesladash', name: 'VOLT DASH', desc: 'Dashing leaves an explosive plasma wake and instantly charges slingshot energy.' },
     { id: 'reach', name: 'HYPER-MASS', desc: '+28% orb mass, +22% tether swing radius, and stronger knockback shockwaves.' },
-    { id: 'siphon', name: 'BLOOD SIPHON', desc: 'Every 10 kills or Boss Phase break restores +1 Integrity and +18% Overdrive energy.' },
+    { id: 'siphon', name: 'BLOOD SIPHON', desc: 'Every 16 active kills restores +1 Integrity (4s CD); Boss Phase break grants +18% Overdrive.' },
     { id: 'nova', name: 'MAGNETIC NOVA', desc: 'Doubles Repulse Parry Pulse radius (245px) and shocks enemies when releasing Slingshot.' },
     { id: 'split', name: 'BINARY FISSION', desc: 'Heavy impacts against Bosses or Shield Brutes scatter 3 high-velocity plasma shards.' },
     { id: 'hypercharge', name: 'OVERCLOCK CORE', desc: 'Cuts Dash & Parry cooldowns by 40% and charges [Q] Overdrive 50% faster.' },
     { id: 'ricochet', name: 'KINETIC RICOCHET', desc: 'Orbs rebound off arena walls at 1.35x speed with instant 0.28s pierce overcharge.' },
-    { id: 'halo', name: 'PHOTON HALO', desc: 'Two rotating orbit-shields circle your ship core, batting enemy bullets on contact.' },
+    { id: 'halo', name: 'PHOTON HALO', desc: 'Two rotating orbit-shields around your ship reflect enemy fire (0.38s CD per block).' },
     { id: 'chain', name: 'ARC DISCHARGE', desc: 'High-speed orb hits arc chain-lightning to up to 3 nearby enemies for 45% splash.' },
     { id: 'magnet', name: 'MAGNETIC HARVEST', desc: 'Pulls Gravity Mines smoothly toward your orb, extends combo timer +3s, and curves shots.' },
     { id: 'aftershock', name: 'SEISMIC DASH', desc: 'Whip-Dashing releases a 150px shockwave blasting enemies back and dealing heavy stun.' },
@@ -1244,10 +1244,10 @@
     { id: 'vampiric', name: 'MOMENTUM DRAIN', desc: 'Every batted bullet grants +4% Overdrive and extends active Overdrive by +0.35s.' },
     { id: 'gravitywell', name: 'ANOMALY REEL', desc: 'Holding Magnet-Reel warps incoming enemy bullets outward and drags swarmers off-target.' },
     { id: 'orbitalflare', name: 'SOLAR FLARE', desc: 'Every 3rd Slingshot erupts with 4 radial plasma fireballs shooting outward from the orb.' },
-    { id: 'titanium', name: 'AEGIS PLATING', desc: 'Grants +2 Max Integrity immediately and doubles post-damage invulnerability (2.2s).' },
-    { id: 'adrenaline', name: 'ADRENALINE PARRY', tier: 'void', desc: 'Skill Sustain: Every 3 bullets batted or parried restores +1 Integrity and surges your orb.' },
+    { id: 'titanium', name: 'AEGIS PLATING', desc: 'Grants +2 Max Integrity immediately and extends post-hit invulnerability (0.9s).' },
+    { id: 'adrenaline', name: 'ADRENALINE PARRY', tier: 'void', desc: 'Active Skill: Every 4 shots parried via Pulse or Slingshot restores +1 Integrity (4s CD).' },
     { id: 'railvamp', name: 'RAIL VAMPIRISM', tier: 'void', desc: 'Skill Sustain: Striking a RAIL TRAIN x5+ streak heals +1 Integrity and +35% Overdrive.' },
-    { id: 'secondwind', name: 'SECOND WIND CORE', tier: 'void', desc: 'Once per Round, lethal damage triggers an emergency 2.5s Phase Shift blast with 1 HP.' },
+    { id: 'secondwind', name: 'SECOND WIND CORE', tier: 'void', desc: 'Once every 3 Rounds, lethal damage triggers a 2.5s Phase Shift blast with 1 HP.' },
     { id: 'glasscannon', name: 'GLASS CANNON', tier: 'void', desc: '+75% Orb & Weapon Damage and +30% speed, BUT sacrifices -1 Max Integrity (min 2).' },
     { id: 'blackhole', name: 'SINGULARITY GRIND', tier: 'void', desc: 'High-speed Slingshot kills (>900px/s) collapse nearby swarms inward for easy train wipes.' },
     { id: 'phantomdash', name: 'PHANTOM TETHER', tier: 'void', desc: 'Dashing through enemies deals 75 damage & shreds Aegis/Sentinel armor for 3s.' },
@@ -1374,6 +1374,16 @@
       }
     }
     syncHUD();
+  }
+
+  function tryPerkHeal(p, label, col) {
+    if (!p || p.downedTimer > 0) return false;
+    if ((state.activeInputTimer || 0) <= 0 || (state.perkHealCd || 0) > 0) return false;
+    if (p.hp >= p.maxHp && !state.mods.has('aegisflow')) return false;
+    state.perkHealCd = 4.0;
+    healPlayer(p, 1);
+    if (label) addCallout(p.x, p.y - 34, label, col || '#4ade80', 1.15);
+    return true;
   }
 
   function spawnPickup(x, y, forceKind = null) {
@@ -1993,6 +2003,9 @@
       killsInChain: 0,
       killsSinceSiphon: 0,
       parriesForHeal: 0,
+      activeInputTimer: 4.0,
+      perkHealCd: 0,
+      haloCd: 0,
       secondWindUsed: false,
       overdrive: 35,
       overdriveTimer: 0,
@@ -2136,7 +2149,7 @@
     const dCfg = net.active ? DIFF_CFGS.standard : (DIFF_CFGS[difficulty] || DIFF_CFGS.standard);
     const count = Math.round((13 + Math.floor(w * 4.9)) * coopMul * dCfg.swm);
     const isBoss = (w % 3 === 0 || w === 20);
-    state.secondWindUsed = false;
+    if (w === 1 || w % 3 === 1) state.secondWindUsed = false;
     state.bounty = rollBounty(w);
 
     if (w === 20) {
@@ -2358,6 +2371,7 @@
       if (mode === 'paused') { resumeGame(); return; }
     }
     if (mode === 'playing') {
+      state.activeInputTimer = 2.8;
       if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         e.preventDefault();
         triggerDash();
@@ -2402,11 +2416,15 @@
   });
 
   canvas.addEventListener('pointermove', e => {
+    if (mode === 'playing' && state && Math.hypot(e.clientX - mouse.x, e.clientY - mouse.y) > 4) {
+      state.activeInputTimer = 2.8;
+    }
     mouse.x = e.clientX; mouse.y = e.clientY;
   });
   canvas.addEventListener('pointerdown', e => {
     sfx.unlock();
     mouse.x = e.clientX; mouse.y = e.clientY;
+    if (mode === 'playing' && state) state.activeInputTimer = 2.8;
     if (e.button === 0) mouse.down = true;
     else if (e.button === 2 && mode === 'playing') triggerPulse();
   });
@@ -2535,10 +2553,9 @@
       addStyle(14 * parried, `PULSE PARRY x${parried}!`, p.x, p.y - 26, '#38bdf8');
       if (state.mods.has('adrenaline')) {
         state.parriesForHeal += parried;
-        if (state.parriesForHeal >= 3) {
-          state.parriesForHeal -= 3;
-          healPlayer(p, 1);
-          addCallout(p.x, p.y - 42, 'ADRENALINE PARRY +1 HP!', '#4ade80', 1.15);
+        if (state.parriesForHeal >= 4) {
+          state.parriesForHeal -= 4;
+          tryPerkHeal(p, 'ADRENALINE PARRY +1 HP!', '#4ade80');
         }
       }
       if (state.mods.has('vampiric')) {
@@ -2720,15 +2737,20 @@
       return;
     }
 
+    // Tick anti-AFK activity & perk sustain cooldowns
+    state.activeInputTimer = Math.max(0, (state.activeInputTimer || 0) - dt);
+    state.perkHealCd = Math.max(0, (state.perkHealCd || 0) - dt);
+    state.haloCd = Math.max(0, (state.haloCd || 0) - dt);
+
     // Collect / decay Zombies-style glowing pickups
     for (let pi = (state.pickups || []).length - 1; pi >= 0; pi--) {
       const pk = state.pickups[pi];
       pk.life -= dt;
       if (pk.life <= 0) { state.pickups.splice(pi, 1); continue; }
       let collector = null;
-      if ((p.x - pk.x) ** 2 + (p.y - pk.y) ** 2 < (p.r + 22) ** 2) collector = p;
-      else if (state.p2 && (state.p2.x - pk.x) ** 2 + (state.p2.y - pk.y) ** 2 < (state.p2.r + 22) ** 2) collector = state.p2;
-      else if (state.orbs[0] && (state.orbs[0].x - pk.x) ** 2 + (state.orbs[0].y - pk.y) ** 2 < (state.orbs[0].r + 20) ** 2) collector = p;
+      if ((p.x - pk.x) ** 2 + (p.y - pk.y) ** 2 < (p.r + 20) ** 2 && (pk.kind !== 'heal' || state.activeInputTimer > 0)) collector = p;
+      else if (state.p2 && (state.p2.x - pk.x) ** 2 + (state.p2.y - pk.y) ** 2 < (state.p2.r + 20) ** 2) collector = state.p2;
+      else if (state.activeInputTimer > 0 && state.orbs[0] && (state.orbs[0].x - pk.x) ** 2 + (state.orbs[0].y - pk.y) ** 2 < (state.orbs[0].r + 18) ** 2) collector = p;
       if (collector) {
         state.pickups.splice(pi, 1);
         collectPickup(pk, collector);
@@ -3121,10 +3143,10 @@
       tryRevive(p, p2, p2o ? [p2o] : []);
     }
 
-    // Photon Halo rotating shield nodes around core
+    // Photon Halo rotating shield nodes around core (0.38s internal block CD)
     if (mode === 'playing' && state.mods.has('halo')) {
       state.haloAngle += dt * 4.4;
-      for (let k = 0; k < 2; k++) {
+      for (let k = 0; k < 2 && state.haloCd <= 0; k++) {
         const ha = state.haloAngle + k * Math.PI;
         const hx = p.x + Math.cos(ha) * 44;
         const hy = p.y + Math.sin(ha) * 44;
@@ -3136,9 +3158,11 @@
             const bSpd = Math.max(820, Math.hypot(b.vx, b.vy) * 2.2);
             b.vx = ((aim.x - b.x) / l) * bSpd;
             b.vy = ((aim.y - b.y) / l) * bSpd;
-            b.friendly = true; b.color = '#fde047'; b.dmg = 75;
+            b.friendly = true; b.color = '#fde047'; b.dmg = 55;
+            state.haloCd = 0.38;
             sfx.playParry();
             addStyle(10, 'HALO PARRY!', hx, hy - 14, '#fde047');
+            break;
           }
         }
       }
@@ -3865,7 +3889,6 @@
     state.vortices.push({ x: e.x, y: e.y, r: 20, maxR: 260, life: 0.35, maxLife: 0.35, color: '#fbbf24', type: 'ring' });
     addCallout(e.x, e.y - 54, msg, '#fbbf24', 1.35);
     if (state.mods.has('siphon')) {
-      healPlayer(state.player, 1);
       state.overdrive = Math.min(100, state.overdrive + 18);
     }
   }
@@ -3906,12 +3929,11 @@
       sfx.playParry();
       if (net.isHost) net.sendEvent('parry');
       trackBounty('parry', battedCount);
-      if (state.mods.has('adrenaline')) {
+      if (state.mods.has('adrenaline') && orb.overcharged > 0) {
         state.parriesForHeal += battedCount;
-        while (state.parriesForHeal >= 3) {
-          state.parriesForHeal -= 3;
-          healPlayer(state.player, 1);
-          addCallout(orb.x, orb.y - 26, 'ADRENALINE +1 HP!', '#4ade80', 1.15);
+        if (state.parriesForHeal >= 4) {
+          state.parriesForHeal -= 4;
+          tryPerkHeal(state.player, 'ADRENALINE +1 HP!', '#4ade80');
         }
       }
     }
@@ -4021,9 +4043,8 @@
             addCallout(e.x, e.y - 28, `RAIL TRAIN x${orb.pierceStreak}! +${essBonus}E`, '#fde047', 1.08);
           }
           if (state.mods.has('railvamp') && orb.pierceStreak === 5) {
-            healPlayer(state.player, 1);
+            tryPerkHeal(state.player, 'RAIL VAMPIRE +1 HP!', '#4ade80');
             if (state.overdriveTimer <= 0) state.overdrive = Math.min(100, state.overdrive + 35);
-            addCallout(e.x, e.y - 46, 'RAIL VAMPIRE +1 HP!', '#4ade80', 1.25);
           }
           if (state.mods.has('vortex')) {
             state.vortices.push({ x: e.x, y: e.y, r: 15, maxR: 215, life: 0.45, maxLife: 0.45, color: '#c084fc', type: 'grav' });
@@ -4078,7 +4099,7 @@
   function killEnemy(e, idx) {
     state.enemies.splice(idx, 1);
     state.killsInChain++;
-    state.killsSinceSiphon++;
+    if ((state.activeInputTimer || 0) > 0) state.killsSinceSiphon++;
     careerKills++;
     trackBounty('kills', 1);
     const boss = isBossType(e.type);
@@ -4138,10 +4159,9 @@
       }
     }
 
-    if (state.mods.has('siphon') && state.killsSinceSiphon >= 10) {
+    if (state.mods.has('siphon') && state.killsSinceSiphon >= 16) {
       state.killsSinceSiphon = 0;
-      healPlayer(state.player, 1);
-      addCallout(state.player.x, state.player.y - 26, '+1 INTEGRITY SIPHON!', '#34d399', 1.0);
+      tryPerkHeal(state.player, '+1 INTEGRITY SIPHON!', '#34d399');
     }
 
     if (boss) {
@@ -4154,12 +4174,12 @@
     spawnParticles(e.x, e.y, e.color, boss ? 68 : 18, boss ? 520 : 380, boss ? 4.4 : 3.6);
     grid.impulse(e.x, e.y, boss ? 380 : 170, boss ? 680 : 280);
 
-    if (state.mods.has('shrapnel')) {
+    if (state.mods.has('shrapnel') && (state.activeInputTimer || 0) > 0) {
       for (let k = 0; k < 5; k++) {
         const a = (k / 5) * Math.PI * 2 + Math.random() * 0.4;
         state.bullets.push({
           x: e.x, y: e.y, vx: Math.cos(a) * 580, vy: Math.sin(a) * 580,
-          r: 4.5, friendly: true, dmg: 42, color: '#34d399', life: 0.7,
+          r: 4.5, friendly: true, dmg: 26, color: '#34d399', life: 0.65,
         });
       }
     }
@@ -4169,13 +4189,13 @@
     const p = target;
     if (p.shields > 0) {
       p.shields--;
-      p.invuln = 0.9;
+      p.invuln = 0.55;
       addCallout(p.x, p.y - 30, 'AEGIS SHIELD ABSORBED!', '#38bdf8', 1.15);
       syncHUD();
       return;
     }
     p.hp = Math.max(0, p.hp - 1);
-    p.invuln = state.mods.has('titanium') ? 2.2 : 1.05;
+    p.invuln = state.mods.has('titanium') ? 0.90 : 0.55;
     state.hitStop = 0.065;
     state.shake = 14;
     state.stylePts = Math.max(0, state.stylePts - 30);
