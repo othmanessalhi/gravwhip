@@ -2,7 +2,7 @@
 
 High-speed kinetic tether combat arena (`https://github.com/othmanessalhi/gravwhip`).
 
-You have no gun. Fight by whipping a tethered singularity orb around enemies using sub-stepped spring-chain physics, charging Rail-Slingshots, and batting incoming fire back across a deformable spacetime grid.
+Play as **Unit-09** breaching Obsidian Station across a **3-Act / 9-Wave Story Campaign + Endless Void**: whip a tethered singularity orb with raw momentum, outsmart reactive enemy AI, trigger **`[Q]` Overdrive Beat Drops**, and dismantle 3 multi-phase Bosses (**The Archon**, **Chrono-Hydra**, and **Singularity Sovereign**).
 
 ## Controls (3 Conflict-Free Modes — Toggle with `[C]` or HUD Pill)
 
@@ -17,12 +17,12 @@ You have no gun. Fight by whipping a tethered singularity orb around enemies usi
    - **`Space` / `Shift`:** Whip-Dash; **`E` / `K`:** Repulse Parry Pulse (batted shots auto-lock nearest enemy).
 3. **`WASD + MOUSE`:** Classic dual flight + cursor aim.
 
-- **`1` / `2` / `3`:** Draft between-wave Tether Mutations (`Twin Singularity`, `Tesla Tether`, `Gravity Slam`, `Chrono Parry`, etc.)
+- **`Q` / `[Q] NOVA`:** Trigger **Overdrive Beat Drop** at 100% charge (5.5s golden enlarged piercing orbs + 50% slowed enemy fire + full 132 BPM synth drop)
+- **`1` / `2` / `3`:** Draft between-wave superpowers (`Twin Singularity`, `Tesla Tether`, `Gravity Slam`, `Blood Siphon`, `Magnetic Nova`, `Binary Fission`, `Overclock Core`, etc.)
 - **`Esc` / `P`:** Open in-game Stop / Pause menu (switch controls, view key guide, resume, restart, or return to main menu)
-- **`C`:** Cycle control mode · **`M`:** Toggle procedural WebAudio synth engine
+- **`C`:** Cycle control mode · **`M`:** Toggle adaptive beat & synth engine
 
-## Launch
+## Play Online / Locally
 
-```bash
-xdg-open /home/othvmp/Documents/centrifuge/index.html
-```
+- GitHub Repo: `https://github.com/othmanessalhi/gravwhip`
+- Local launch: `xdg-open /home/othvmp/Documents/centrifuge/index.html`
