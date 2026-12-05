@@ -26,26 +26,29 @@ Play solo or in **Online 2-Player Co-Op with Voice Chat (PeerJS WebRTC P2P)** fr
 6. **Timed Arena Drops, Round Contracts & Online 2P Co-Op + Voice Chat (`[V]`):**
    - **`INSTA-CRIT` (`x3`)**, **`DOUBLE ESSENCE` (`2x`)**, **`NUKE`**, and **`+1 INTEGRITY`** timed drops; optional per-round **Contracts**; WebRTC **2P Co-Op** with Dual-Core Clothesline Laser, Orb Hyper-Passes, Dash Revive, and **P2P Voice Chat**.
 
-## Controls (3 Conflict-Free Modes — Toggle with `[C]` or HUD Pill)
+## Controls (Customizable Keybinds + AZERTY & QWERTY Presets)
 
-1. **`TOUCHPAD / MOUSE FLOW` (Default — Zero Keyboard Conflict):**
+Open **`CUSTOMIZE KEYS`** from the Launch Bay or Pause Menu to rebind any key or switch between **AZERTY (`ZQSD · Space Dash · Shift Nova · J/N`)** and **QWERTY (`WASD · Space Dash · Shift Nova · J/E`)** presets (`[C]` cycles control rig):
+
+1. **`TOUCHPAD / MOUSE FLOW` (Default):**
    - **Move Cursor / Trackpad:** Ship steers smoothly toward the cursor.
-   - **Hold & Release `Left Click`:** Pauses steering & reels orb inward; release to launch **Rail-Slingshot** at cursor.
-   - **`Right Click` / 2-Finger Tap / `E`:** **Repulse Parry Pulse** (reflects enemy fire back at `2.5x` speed).
-   - **`Space` / `Shift`:** Optional Whip-Dash toward cursor.
-2. **`KEYBOARD ONLY` (Zero Touchpad Needed):**
-   - **`WASD` / `Arrow Keys`:** Thruster flight.
-   - **Hold & Release `F` or `J`:** Magnet-reel & Rail-Slingshot auto-aimed at the locked target reticle.
-   - **`Space` / `Shift`:** Whip-Dash; **`E` / `K`:** Repulse Parry Pulse.
-3. **`WASD + MOUSE`:** Classic dual flight + cursor aim.
+   - **Hold & Release `Left Click` (or `J`):** Reels orb inward & freezes steering to aim; release to fire **Rail-Slingshot**.
+   - **`Right Click` / `N` / `E`:** **Repulse Parry Pulse** (reflects enemy fire back at `2.5x` speed).
+   - **`Space`:** Dedicated **Whip-Dash** toward cursor.
+2. **`KEYBOARD ONLY` (Optimized for AZERTY & QWERTY):**
+   - **`Z Q S D` (AZERTY) / `W A S D` (QWERTY) or `Arrow Keys`:** Thruster flight.
+   - **Hold & Release `J`:** Right-hand **Rail-Slingshot** auto-aimed at the locked amber reticle.
+   - **`N` (right thumb under `J`) or `E`:** **Repulse Parry Pulse**.
+   - **`Space`:** Dedicated **Whip-Dash**; **`Shift`:** **Nova Beat Drop**.
+3. **`KEYS + MOUSE`:** Keyboard thruster flight paired with mouse cursor aim.
 
 - **`B` / HUD `[B] BOX 950`:** Spin the **? ? ? Mystery Box** (`950` Essence)
 - **`U` / HUD `[U] PUNCH 2500`:** Pack-a-Punch current Mystery Box weapon to **`MK.II`** (`2500` Essence)
-- **`X`:** Discard current Mystery Box weapon back to Standard Orb
+- **`X`:** Discard current Mystery Box weapon back to Core
 - **`V` / HUD `[V] MIC`:** Mute / Unmute Co-Op P2P Voice Chat microphone
-- **`Q` / `[Q] NOVA`:** Trigger **Overdrive Beat Drop** at 100% charge
+- **`Shift` / `[SHIFT] NOVA`:** Trigger **Overdrive Beat Drop** at 100% charge
 - **`1` / `2` / `3`:** Draft between Rounds from **34 superpowers** (including **10 high-stakes Void Perks**)
-- **`Esc` / `P`:** Open in-game Stop / Pause menu · **`C`:** Cycle controls · **`M`:** Toggle audio
+- **`Esc` / `P`:** Open in-game Stop / Pause menu · **`C`:** Cycle rig · **`M`:** Toggle audio
 
 ## Play Online / Locally
 

@@ -449,6 +449,27 @@
     background: rgba(212, 180, 117, 0.1); border: 1px solid var(--gold);
     padding: 6px 14px; border-radius: 2px; display: inline-block;
   }
+  .keys-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin: 14px 0; text-align: left;
+  }
+  @media (max-width: 680px) { .keys-grid { grid-template-columns: 1fr; } }
+  .key-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 8px 12px; border: 1px solid var(--border-soft); border-radius: 2px;
+    background: rgba(235, 230, 218, 0.02);
+  }
+  .key-act-name { font: 700 11px/1.2 var(--f-mono); color: var(--text); letter-spacing: 0.08em; }
+  .key-act-desc { font: 400 10.5px/1.2 var(--f-display); color: var(--muted); margin-top: 2px; }
+  .key-cap-btn {
+    cursor: pointer; min-width: 86px; padding: 6px 10px; border-radius: 2px;
+    border: 1px solid var(--border); background: #090a0d; color: var(--gold);
+    font: 700 10.5px/1 var(--f-mono); letter-spacing: 0.08em; text-align: center; transition: 0.12s;
+  }
+  .key-cap-btn:hover { border-color: var(--text); color: var(--text); }
+  .key-cap-btn.listening {
+    background: var(--rose); border-color: var(--rose); color: #fff;
+  }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -484,9 +505,9 @@
       <svg id="od-svg" viewBox="0 0 42 42">
         <circle cx="21" cy="21" r="17" fill="none" stroke="rgba(235,230,218,0.14)" stroke-width="3.2"/>
         <circle id="hud-od" cx="21" cy="21" r="17" fill="none" stroke="#e85d2a" stroke-width="3.4" stroke-dasharray="106.8" stroke-dashoffset="106.8" stroke-linecap="butt" transform="rotate(-90 21 21)"/>
-        <text x="21" y="24" text-anchor="middle" fill="#ebe6da" font-size="9.5" font-family="monospace" font-weight="700">[Q]</text>
+        <text id="od-key-txt" x="21" y="24" text-anchor="middle" fill="#ebe6da" font-size="7.5" font-family="monospace" font-weight="700">SHF</text>
       </svg>
-      <button class="od-btn" id="btn-od">[Q] NOVA</button>
+      <button class="od-btn" id="btn-od">[SHIFT] NOVA</button>
     </div>
   </div>
 
@@ -561,13 +582,17 @@
   <div class="galaxy-bottom">
     <div class="controls-grid" id="controls-grid"></div>
     <div class="galaxy-actions">
-      <div class="mode-pills" id="mode-pills">
-        <button class="mode-pill active" data-cmode="flow">TOUCHPAD / MOUSE FLOW</button>
-        <button class="mode-pill" data-cmode="keys">KEYBOARD ONLY</button>
-        <button class="mode-pill" data-cmode="hybrid">WASD + MOUSE</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <div class="mode-pills" id="mode-pills">
+          <button class="mode-pill active" data-cmode="flow">TOUCHPAD / MOUSE FLOW</button>
+          <button class="mode-pill" data-cmode="keys">KEYBOARD ONLY</button>
+          <button class="mode-pill" data-cmode="hybrid">WASD + MOUSE</button>
+        </div>
+        <button class="secondary-btn" id="btn-kbd-preset" style="padding:7px 11px;font-size:10px;">LAYOUT: AZERTY</button>
+        <button class="secondary-btn" id="btn-open-keys" style="padding:7px 11px;font-size:10px;border-color:var(--gold);color:var(--gold);">CUSTOMIZE KEYS</button>
       </div>
-      <div class="shortcut-foot">
-        <kbd>Esc</kbd>/<kbd>P</kbd> Pause &bull; <kbd>B</kbd> Box (950E) &bull; <kbd>U</kbd> Overclock (2500E) &bull; <kbd>X</kbd> Scrap &bull; <kbd>V</kbd> Mic &bull; <kbd>Q</kbd> Nova &bull; <kbd>C</kbd> Rig
+      <div class="shortcut-foot" id="shortcut-foot">
+        <kbd>Esc</kbd>/<kbd>P</kbd> Pause &bull; <kbd>B</kbd> Box (950E) &bull; <kbd>U</kbd> Overclock (2500E) &bull; <kbd>X</kbd> Scrap &bull; <kbd>V</kbd> Mic &bull; <kbd>Shift</kbd> Nova &bull; <kbd>C</kbd> Rig
       </div>
     </div>
   </div>
@@ -642,18 +667,39 @@
     <div class="brand-crumb" style="margin-bottom:6px;">STASIS LOCK &mdash; TO BE CONTINUED...</div>
     <div class="title" style="font-size:32px;">CORE <b>PAUSED</b></div>
     <div class="pause-stats" id="pause-stats"></div>
-    <div style="margin:12px 0 4px;">
+    <div style="margin:12px 0 4px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;align-items:center;">
       <div class="mode-pills" id="pause-mode-pills">
         <button class="mode-pill active" data-cmode="flow">TOUCHPAD / MOUSE FLOW</button>
         <button class="mode-pill" data-cmode="keys">KEYBOARD ONLY</button>
         <button class="mode-pill" data-cmode="hybrid">WASD + MOUSE</button>
       </div>
+      <button class="secondary-btn" id="btn-pause-keys" style="padding:7px 12px;font-size:10px;border-color:var(--gold);color:var(--gold);">CUSTOMIZE KEYS</button>
     </div>
     <div class="controls-grid" id="pause-controls-grid" style="margin:12px 0;"></div>
     <div class="btn-row">
       <button class="primary-btn" id="btn-resume">RESUME [ESC]</button>
       <button class="secondary-btn" id="btn-pause-restart">RESTART [R]</button>
       <button class="danger-btn" id="btn-quit">RETURN TO HANGAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- Customizable Keybinds Modal -->
+<div class="overlay hidden" id="screen-keys">
+  <div class="modal" style="width:min(780px,94vw);">
+    <div class="brand-crumb" style="margin-bottom:6px;">INPUT CALIBRATION &mdash; KEYBIND EDITOR</div>
+    <div class="title" style="font-size:28px;">CUSTOM <b>CONTROLS</b></div>
+    <p class="subtitle">
+      Select an <b>AZERTY</b> or <b>QWERTY</b> layout, or click any slot and press any key to rebind.
+    </p>
+    <div class="btn-row" style="margin-top:12px;">
+      <button class="secondary-btn" id="btn-preset-azerty" style="padding:8px 14px;font-size:10.5px;">AZERTY (ZQSD &bull; SPACE DASH &bull; SHIFT NOVA &bull; J/N)</button>
+      <button class="secondary-btn" id="btn-preset-qwerty" style="padding:8px 14px;font-size:10.5px;">QWERTY (WASD &bull; SPACE DASH &bull; SHIFT NOVA &bull; J/E)</button>
+    </div>
+    <div class="keys-grid" id="keys-grid"></div>
+    <div class="shortcut-foot" id="keys-hint">Click any key slot, then press your preferred key (Esc cancels). Arrow keys always work as backup flight thrusters.</div>
+    <div class="btn-row">
+      <button class="primary-btn" id="btn-keys-done">SAVE &amp; CLOSE [ESC]</button>
     </div>
   </div>
 </div>
@@ -1847,10 +1893,10 @@
               reel: isReeling(),
               ctrl: controlMode,
               k: {
-                w: !!(keys['KeyW'] || keys['ArrowUp']),
-                s: !!(keys['KeyS'] || keys['ArrowDown']),
-                a: !!(keys['KeyA'] || keys['ArrowLeft']),
-                d: !!(keys['KeyD'] || keys['ArrowRight']),
+                w: !!(isBindHeld('up') || keys['ArrowUp']),
+                s: !!(isBindHeld('down') || keys['ArrowDown']),
+                a: !!(isBindHeld('left') || keys['ArrowLeft']),
+                d: !!(isBindHeld('right') || keys['ArrowRight']),
               },
               dashSeq: this.seq.dash,
               parrySeq: this.seq.parry,
@@ -2026,44 +2072,182 @@
     renderHangar();
   }
 
-  const CTRL_INFO = {
-    flow: {
-      label: 'TRACKPAD',
-      cards: [
-        ['STEER', '<kbd>Move Cursor</kbd>', 'Ship flies smoothly toward your cursor or trackpad finger — zero keyboard keys needed to orbit & whip.'],
-        ['SLINGSHOT', '<kbd>Hold Left Click</kbd> &rarr; <kbd>Release</kbd>', 'Reels the orb inward & freezes steering so you can aim; release to fire the orb like a cannon.'],
-        ['PARRY / NOVA', '<kbd>Right Click</kbd> / <kbd>E</kbd> &bull; <kbd>Q</kbd>', 'Parry deflects bolts 2.5x faster. Press Q when Overdrive hits 100% for a giant Beat-Drop Nova!'],
-        ['DASH', '<kbd>Space</kbd> / <kbd>Shift</kbd>', 'Optional burst toward cursor that snaps the tether tight for instant Mach speed.'],
-      ],
+  const KEYBIND_ACTIONS = [
+    ['up',    'MOVE UP',         'Thruster up (+ Up Arrow)'],
+    ['left',  'MOVE LEFT',       'Thruster left (+ Left Arrow)'],
+    ['down',  'MOVE DOWN',       'Thruster down (+ Down Arrow)'],
+    ['right', 'MOVE RIGHT',      'Thruster right (+ Right Arrow)'],
+    ['reel',  'SLINGSHOT / REEL','Hold to reel orb inward, release to fire'],
+    ['parry', 'PARRY PULSE',     'Reflect bolts at 2.5x velocity (easy thumb/side)'],
+    ['dash',  'WHIP-DASH',       'Dedicated invulnerable burst + tether snap'],
+    ['nova',  'NOVA OVERDRIVE',  'Trigger Beat-Drop Nova at 100% charge'],
+    ['box',   'MYSTERY BOX',     'Spin ? ? ? Box (950 Essence)'],
+    ['punch', 'OVERCLOCK MK.II', 'Upgrade Box weapon (2500 Essence)'],
+    ['scrap', 'SCRAP WEAPON',    'Discard weapon back to Core'],
+  ];
+  const KEYBIND_PRESETS = {
+    azerty: {
+      up:    { code: 'KeyW', label: 'Z' },
+      left:  { code: 'KeyA', label: 'Q' },
+      down:  { code: 'KeyS', label: 'S' },
+      right: { code: 'KeyD', label: 'D' },
+      reel:  { code: 'KeyJ', alt: 'KeyF', label: 'J' },
+      parry: { code: 'KeyN', alt: 'KeyE', label: 'N / E' },
+      dash:  { code: 'Space', label: 'SPACE' },
+      nova:  { code: 'ShiftLeft', alt: 'ShiftRight', label: 'SHIFT' },
+      box:   { code: 'KeyB', label: 'B' },
+      punch: { code: 'KeyU', label: 'U' },
+      scrap: { code: 'KeyX', label: 'X' },
     },
-    keys: {
-      label: 'KEYS ONLY',
-      cards: [
-        ['STEER', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd>', 'Pure keyboard thruster flight — never touch the trackpad.'],
-        ['SLINGSHOT', '<kbd>Hold F</kbd> or <kbd>J</kbd> &rarr; <kbd>Release</kbd>', 'Magnet-reels the orb inward, then fires straight at the locked amber target square.'],
-        ['DASH', '<kbd>Space</kbd> / <kbd>Shift</kbd>', 'Invulnerable burst that snaps the tether tight for instant Mach velocity.'],
-        ['PARRY / NOVA', '<kbd>E</kbd> / <kbd>K</kbd> &bull; <kbd>Q</kbd>', 'Parry auto-locks nearest enemy. Q unleashes Overdrive Beat Drop!'],
-      ],
-    },
-    hybrid: {
-      label: 'WASD+MOUSE',
-      cards: [
-        ['STEER', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd>', 'Thruster flight. Orbit around enemies to whip your orb at high speed.'],
-        ['SLINGSHOT', '<kbd>Hold Left Click</kbd> &rarr; <kbd>Release</kbd>', 'Magnet-reels orb to core, then fires straight toward your mouse cursor.'],
-        ['DASH', '<kbd>Space</kbd> / <kbd>Shift</kbd>', 'Invulnerable burst that snaps the chain for instant Mach velocity.'],
-        ['PARRY / NOVA', '<kbd>Right Click</kbd> / <kbd>E</kbd> &bull; <kbd>Q</kbd>', 'Parry deflects bolts 2.5x faster. Q triggers 5.5s Overdrive Beat Drop!'],
-      ],
+    qwerty: {
+      up:    { code: 'KeyW', label: 'W' },
+      left:  { code: 'KeyA', label: 'A' },
+      down:  { code: 'KeyS', label: 'S' },
+      right: { code: 'KeyD', label: 'D' },
+      reel:  { code: 'KeyJ', alt: 'KeyF', label: 'J / F' },
+      parry: { code: 'KeyE', alt: 'KeyN', label: 'E / N' },
+      dash:  { code: 'Space', label: 'SPACE' },
+      nova:  { code: 'ShiftLeft', alt: 'ShiftRight', label: 'SHIFT' },
+      box:   { code: 'KeyB', label: 'B' },
+      punch: { code: 'KeyU', label: 'U' },
+      scrap: { code: 'KeyX', label: 'X' },
     },
   };
+  let kbdPreset = localStorage.getItem('centrifuge_kbd_preset') || ((navigator.language || '').toLowerCase().startsWith('fr') ? 'azerty' : 'qwerty');
+  if (!KEYBIND_PRESETS[kbdPreset]) kbdPreset = 'qwerty';
+  let keybinds = (() => {
+    const base = structuredClone(KEYBIND_PRESETS[kbdPreset]);
+    try {
+      const saved = JSON.parse(localStorage.getItem('centrifuge_keybinds') || 'null');
+      if (saved && typeof saved === 'object') {
+        for (const [k] of KEYBIND_ACTIONS) {
+          if (saved[k] && saved[k].code && saved[k].label) base[k] = saved[k];
+        }
+      }
+    } catch {}
+    return base;
+  })();
+  let listeningAction = null;
 
+  function saveKeybinds() {
+    localStorage.setItem('centrifuge_kbd_preset', kbdPreset);
+    localStorage.setItem('centrifuge_keybinds', JSON.stringify(keybinds));
+  }
+  function applyKeyPreset(preset) {
+    kbdPreset = KEYBIND_PRESETS[preset] ? preset : 'qwerty';
+    keybinds = structuredClone(KEYBIND_PRESETS[kbdPreset]);
+    listeningAction = null;
+    saveKeybinds();
+    syncKeyLabels();
+    renderKeyEditor();
+  }
+  function formatKeyLabel(code, rawKey = '') {
+    if (code === 'Space') return 'SPACE';
+    if (code === 'ShiftLeft' || code === 'ShiftRight') return 'SHIFT';
+    if (code === 'ControlLeft' || code === 'ControlRight') return 'CTRL';
+    if (code === 'AltLeft' || code === 'AltRight') return 'ALT';
+    if (code === 'Tab') return 'TAB';
+    if (code === 'Enter' || code === 'NumpadEnter') return 'ENTER';
+    if (code === 'ArrowUp') return 'UP';
+    if (code === 'ArrowDown') return 'DOWN';
+    if (code === 'ArrowLeft') return 'LEFT';
+    if (code === 'ArrowRight') return 'RIGHT';
+    if (rawKey && rawKey.length === 1 && rawKey.trim()) return rawKey.toUpperCase();
+    return code.replace(/^Key/, '').replace(/^Digit/, '').toUpperCase();
+  }
+  function isBindMatch(action, code) {
+    const b = keybinds[action];
+    return !!(b && (b.code === code || b.alt === code));
+  }
+  function isBindHeld(action) {
+    const b = keybinds[action];
+    return !!(b && (keys[b.code] || (b.alt && keys[b.alt])));
+  }
+  function shortKey(action) {
+    return (keybinds[action] && keybinds[action].label || '').split(' / ')[0] || '?';
+  }
+  function renderKeyEditor() {
+    const grid = document.getElementById('keys-grid');
+    if (!grid) return;
+    grid.innerHTML = KEYBIND_ACTIONS.map(([act, name, desc]) => {
+      const listening = listeningAction === act;
+      const lbl = listening ? 'PRESS KEY...' : (keybinds[act] ? keybinds[act].label : '?');
+      return `<div class="key-row"><div><div class="key-act-name">${name}</div><div class="key-act-desc">${desc}</div></div><button class="key-cap-btn${listening ? ' listening' : ''}" data-bind-act="${act}">${lbl}</button></div>`;
+    }).join('');
+    grid.querySelectorAll('[data-bind-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        listeningAction = listeningAction === btn.dataset.bindAct ? null : btn.dataset.bindAct;
+        renderKeyEditor();
+      });
+    });
+  }
+  function openKeyEditor() {
+    listeningAction = null;
+    renderKeyEditor();
+    document.getElementById('screen-keys').classList.remove('hidden');
+  }
+  function closeKeyEditor() {
+    listeningAction = null;
+    document.getElementById('screen-keys').classList.add('hidden');
+  }
+
+  const CTRL_INFO = {
+    flow: { label: 'TRACKPAD' },
+    keys: { label: 'KEYS ONLY' },
+    hybrid: { label: 'KEYS+MOUSE' },
+  };
+  function getCtrlCards(cmode) {
+    const mv = `<kbd>${shortKey('up')}</kbd><kbd>${shortKey('left')}</kbd><kbd>${shortKey('down')}</kbd><kbd>${shortKey('right')}</kbd>`;
+    const rl = `<kbd>${keybinds.reel.label}</kbd>`;
+    const pr = `<kbd>${keybinds.parry.label}</kbd>`;
+    const ds = `<kbd>${shortKey('dash')}</kbd>`;
+    const nv = `<kbd>${shortKey('nova')}</kbd>`;
+    if (cmode === 'keys') {
+      return [
+        ['STEER', `${mv} / <kbd>Arrows</kbd>`, 'Pure keyboard flight — no trackpad needed. Works natively on AZERTY & QWERTY.'],
+        ['SLINGSHOT', `Hold ${rl} &rarr; Release`, 'Magnet-reels orb inward, then fires at locked amber target square.'],
+        ['PARRY / NOVA', `${pr} &bull; ${nv}`, 'Thumb/side Parry reflects bolts 2.5x faster. Nova triggers Overdrive Beat Drop!'],
+        ['DASH', ds, 'Dedicated Dash key: invulnerable burst snapping tether into Mach speed.'],
+      ];
+    }
+    if (cmode === 'hybrid') {
+      return [
+        ['STEER', `${mv} / <kbd>Arrows</kbd>`, 'Keyboard thruster orbit paired with mouse aiming.'],
+        ['SLINGSHOT', `<kbd>Left Click</kbd> or ${rl}`, 'Magnet-reels orb to core, then fires straight toward your mouse cursor.'],
+        ['PARRY / NOVA', `<kbd>Right Click</kbd> / ${pr} &bull; ${nv}`, 'Parry deflects bolts 2.5x faster. Nova triggers 5.5s Beat Drop!'],
+        ['DASH', ds, 'Dedicated burst toward movement or cursor that snaps tether tight.'],
+      ];
+    }
+    return [
+      ['STEER', '<kbd>Move Cursor</kbd>', 'Ship glides smoothly toward cursor or trackpad finger.'],
+      ['SLINGSHOT', `<kbd>Hold Left Click</kbd> or ${rl}`, 'Reels orb inward & freezes steering to aim; release to fire like a rail cannon.'],
+      ['PARRY / NOVA', `<kbd>Right Click</kbd> / ${pr} &bull; ${nv}`, 'Parry deflects bolts 2.5x faster. Nova triggers Overdrive Beat Drop!'],
+      ['DASH', ds, 'Dedicated Dash toward cursor that snaps the tether tight for Mach speed.'],
+    ];
+  }
   function renderControlCards(targetId) {
     const el = document.getElementById(targetId);
     if (!el) return;
-    el.innerHTML = CTRL_INFO[controlMode].cards
+    el.innerHTML = getCtrlCards(controlMode)
       .map(([role, keysHtml, desc]) =>
         `<div class="ctrl-card"><div class="ctrl-head"><div class="ctrl-keys">${keysHtml}</div><span class="ctrl-role">${role}</span></div><span>${desc}</span></div>`
       )
       .join('');
+  }
+  function syncKeyLabels() {
+    const pb = document.getElementById('btn-kbd-preset');
+    if (pb) pb.textContent = `LAYOUT: ${kbdPreset.toUpperCase()}`;
+    const odTxt = document.getElementById('od-key-txt');
+    if (odTxt) odTxt.textContent = shortKey('nova').slice(0, 5);
+    const sf = document.getElementById('shortcut-foot');
+    if (sf) {
+      sf.innerHTML = `<kbd>Esc</kbd> Pause &bull; <kbd>${shortKey('box')}</kbd> Box (${BOX_COST}E) &bull; <kbd>${shortKey('punch')}</kbd> Overclock (${PUNCH_COST}E) &bull; <kbd>${shortKey('scrap')}</kbd> Scrap &bull; <kbd>V</kbd> Mic &bull; <kbd>${shortKey('nova')}</kbd> Nova &bull; <kbd>C</kbd> Rig`;
+    }
+    const scrapBtn = document.getElementById('btn-scrap');
+    if (scrapBtn) scrapBtn.textContent = `[${shortKey('scrap')}]`;
+    renderControlCards('controls-grid');
+    renderControlCards('pause-controls-grid');
+    if (state && state.player) syncHUD();
   }
 
   function setControlMode(next) {
@@ -2078,8 +2262,8 @@
   }
 
   function isReeling() {
-    if (controlMode === 'keys') return !!(keys['KeyF'] || keys['KeyJ']);
-    return mouse.down || !!(keys['KeyF'] || keys['KeyJ']);
+    if (controlMode === 'keys') return isBindHeld('reel');
+    return mouse.down || isBindHeld('reel');
   }
 
   function isBossType(t) { return t === 'archon' || t === 'hydra' || t === 'sovereign' || t === 'overlord'; }
@@ -2497,6 +2681,32 @@
 
   window.addEventListener('keydown', e => {
     if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    if (!document.getElementById('screen-keys').classList.contains('hidden')) {
+      e.preventDefault();
+      if (listeningAction) {
+        if (e.code === 'Escape') {
+          listeningAction = null;
+          renderKeyEditor();
+          return;
+        }
+        const prev = keybinds[listeningAction];
+        const newCode = e.code;
+        const newLabel = formatKeyLabel(e.code, e.key);
+        for (const [otherAct] of KEYBIND_ACTIONS) {
+          if (otherAct !== listeningAction && keybinds[otherAct].code === newCode && prev) {
+            keybinds[otherAct] = { ...prev };
+          }
+        }
+        keybinds[listeningAction] = { code: newCode, label: newLabel };
+        listeningAction = null;
+        saveKeybinds();
+        syncKeyLabels();
+        renderKeyEditor();
+        return;
+      }
+      if (e.code === 'Escape') { closeKeyEditor(); }
+      return;
+    }
     keys[e.code] = true;
     sfx.unlock();
     if (mode === 'comic') {
@@ -2510,19 +2720,19 @@
     }
     if (mode === 'playing') {
       state.activeInputTimer = 2.8;
-      if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      if (isBindMatch('dash', e.code)) {
         e.preventDefault();
         triggerDash();
-      } else if (e.code === 'KeyE' || e.code === 'KeyK') {
+      } else if (isBindMatch('parry', e.code)) {
         triggerPulse();
-      } else if (e.code === 'KeyQ') {
+      } else if (isBindMatch('nova', e.code)) {
         activateOverdrive(false);
-      } else if (e.code === 'KeyB') {
+      } else if (isBindMatch('box', e.code)) {
         if (net.isGuest) net.seq.box++;
         else spinMysteryBox('P1');
-      } else if (e.code === 'KeyU') {
+      } else if (isBindMatch('punch', e.code)) {
         punchWeapon();
-      } else if (e.code === 'KeyX') {
+      } else if (isBindMatch('scrap', e.code)) {
         scrapBoxWeapon();
       }
     } else if (mode === 'paused') {
@@ -2546,7 +2756,7 @@
     }
   });
   window.addEventListener('keyup', e => {
-    const wasKeyReel = (e.code === 'KeyF' || e.code === 'KeyJ') && keys[e.code];
+    const wasKeyReel = isBindMatch('reel', e.code) && keys[e.code];
     keys[e.code] = false;
     if (wasKeyReel && (mode === 'playing' || mode === 'start') && !isReeling()) {
       fireSlingshot();
@@ -2588,8 +2798,8 @@
     if (aimDir) { dx = aimDir.dx; dy = aimDir.dy; }
     else {
       if (controlMode !== 'flow') {
-        dx = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
-        dy = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
+        dx = (isBindHeld('right') || keys['ArrowRight'] ? 1 : 0) - (isBindHeld('left') || keys['ArrowLeft'] ? 1 : 0);
+        dy = (isBindHeld('down') || keys['ArrowDown'] ? 1 : 0) - (isBindHeld('up') || keys['ArrowUp'] ? 1 : 0);
       }
       if (dx === 0 && dy === 0) {
         if (controlMode === 'keys') { dx = p.vx; dy = p.vy; }
@@ -3027,8 +3237,8 @@
           p.vx *= damp;
           p.vy *= damp;
         } else {
-          const ax = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
-          const ay = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
+          const ax = (isBindHeld('right') || keys['ArrowRight'] ? 1 : 0) - (isBindHeld('left') || keys['ArrowLeft'] ? 1 : 0);
+          const ay = (isBindHeld('down') || keys['ArrowDown'] ? 1 : 0) - (isBindHeld('up') || keys['ArrowUp'] ? 1 : 0);
           const len = Math.hypot(ax, ay);
           const accel = 2450 * moveMul;
           if (len > 0) {
@@ -5357,10 +5567,10 @@
           }
           if (closestB) {
             ctx.save();
-            ctx.fillStyle = '#f5d08a';
+            ctx.fillStyle = '#d4b475';
             ctx.font = '700 8.5px "IBM Plex Mono", monospace';
             ctx.textAlign = 'center';
-            ctx.fillText('PARRY [E]', closestB.x, closestB.y - closestB.r - 12);
+            ctx.fillText(`PARRY [${shortKey('parry')}]`, closestB.x, closestB.y - closestB.r - 12);
             ctx.restore();
           }
         }
@@ -5405,16 +5615,16 @@
         const RARE_TYPES = new Set(['sentinel', 'revenant', 'carrier', 'nullifier']);
         for (const e of state.enemies) {
           if (e.isBoss || e.type === 'archon' || e.type === 'hydra' || e.type === 'sovereign' || e.type === 'overlord') {
-            drawNavCue(e.x, e.y, '#fb7185', 'WARDEN', 70, true);
+            drawNavCue(e.x, e.y, '#e85d2a', 'WARDEN', 70, true);
           } else if (RARE_TYPES.has(e.type)) {
-            drawNavCue(e.x, e.y, '#c084fc', 'RARE VOID', 64, false);
+            drawNavCue(e.x, e.y, '#a89bb8', 'RARE VOID', 64, false);
           }
         }
         for (const pk of state.pickups || []) {
           drawNavCue(pk.x, pk.y, pk.col, pk.label, 58, true);
         }
         if (state.box && !state.box.spinning && (state.essence || 0) >= BOX_COST) {
-          drawNavCue(state.box.x, state.box.y, '#f5d08a', '[B] BOX READY', 54, false);
+          drawNavCue(state.box.x, state.box.y, '#d4b475', `[${shortKey('box')}] BOX READY`, 54, false);
         }
         if (state.p2 && state.p2.downed && !net.isGuest) {
           drawNavCue(state.p2.x, state.p2.y, '#2dd4bf', 'REVIVE P2', 74, true);
@@ -5472,14 +5682,14 @@
 
     const boxBtn = document.getElementById('btn-box');
     const spinning = state.box && state.box.spinning;
-    boxBtn.textContent = spinning ? 'SPINNING...' : `[B] BOX ${BOX_COST}`;
+    boxBtn.textContent = spinning ? 'SPINNING...' : `[${shortKey('box')}] BOX ${BOX_COST}`;
     boxBtn.disabled = !!spinning;
     boxBtn.classList.toggle('ready', !spinning && (state.essence || 0) >= BOX_COST);
 
     const punchBtn = document.getElementById('btn-punch');
     if (state.weapon && !state.punched) {
       punchBtn.classList.remove('hidden');
-      punchBtn.textContent = `[U] PUNCH ${PUNCH_COST}`;
+      punchBtn.textContent = `[${shortKey('punch')}] PUNCH ${PUNCH_COST}`;
       punchBtn.classList.toggle('ready', (state.essence || 0) >= PUNCH_COST);
     } else {
       punchBtn.classList.add('hidden');
@@ -5531,10 +5741,10 @@
       odBtn.textContent = `ACTIVE ${state.overdriveTimer.toFixed(1)}s`;
       odBtn.classList.add('ready');
     } else if (state.overdrive >= 100) {
-      odBtn.textContent = '[Q] NOVA READY!';
+      odBtn.textContent = `[${shortKey('nova')}] NOVA READY!`;
       odBtn.classList.add('ready');
     } else {
-      odBtn.textContent = '[Q] NOVA';
+      odBtn.textContent = `[${shortKey('nova')}] NOVA`;
       odBtn.classList.remove('ready');
     }
 
@@ -5839,12 +6049,22 @@
     net.setStatus(`Invite detected for Room ${urlRoom.toUpperCase()} — click JOIN ROOM to connect!`, '#fde047');
   }
 
+  document.getElementById('btn-kbd-preset').addEventListener('click', () => {
+    applyKeyPreset(kbdPreset === 'azerty' ? 'qwerty' : 'azerty');
+  });
+  document.getElementById('btn-open-keys').addEventListener('click', openKeyEditor);
+  document.getElementById('btn-pause-keys').addEventListener('click', openKeyEditor);
+  document.getElementById('btn-preset-azerty').addEventListener('click', () => applyKeyPreset('azerty'));
+  document.getElementById('btn-preset-qwerty').addEventListener('click', () => applyKeyPreset('qwerty'));
+  document.getElementById('btn-keys-done').addEventListener('click', closeKeyEditor);
+
   setDifficulty(difficulty);
   renderHangar();
   renderCareerLine();
 
   // Boot loop
   setControlMode(controlMode);
+  syncKeyLabels();
   resize();
   window.addEventListener('resize', resize);
   resetRun();
