@@ -3,28 +3,29 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>GRAVWHIP // SECTOR 09</title>
+<title>GRAVWHIP // CELESTIAL BREACH</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%23f5d08a'/></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Space+Grotesk:wght@300;500;600;700&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 <style>
   :root {
-    --bg: #0c0d10;
-    --panel: rgba(20, 22, 27, 0.94);
-    --panel-deep: #111317;
-    --steel: #272b34;
-    --border: #383d48;
-    --orange: #ff5a1f;
-    --cyan: #ff5a1f;
-    --amber: #f5b800;
-    --rose: #e11d48;
-    --mint: #22c55e;
+    --bg: #05040b;
+    --panel: rgba(11, 9, 20, 0.72);
+    --panel-solid: rgba(12, 10, 22, 0.94);
+    --border: rgba(245, 208, 138, 0.22);
+    --border-soft: rgba(255, 255, 255, 0.11);
+    --gold: #f5d08a;
+    --amber: #f5d08a;
+    --violet: #c084fc;
+    --cyan: #f5d08a;
+    --rose: #fb7185;
     --coolant: #2dd4bf;
-    --text: #ece7dc;
-    --muted: #9399a6;
-    --f-display: 'Chakra Petch', 'Bahnschrift', 'Arial Narrow', sans-serif;
-    --f-mono: 'IBM Plex Mono', 'JetBrains Mono', 'Consolas', monospace;
+    --text: #f5efe6;
+    --muted: #9b95b0;
+    --f-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    --f-mono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   html, body {
@@ -34,430 +35,441 @@
   }
   canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
 
-  .hazard-strip {
-    height: 7px; width: 100%;
-    background: repeating-linear-gradient(-45deg, var(--amber), var(--amber) 9px, #14161b 9px, #14161b 18px);
-    border-bottom: 1px solid #000;
+  /* Bespoke Star-Chart HUD (No generic boxes) */
+  body.mode-menu .hud-top,
+  body.mode-menu .bounty-bar,
+  body.mode-menu .comms-banner,
+  body.mode-menu .boss-bar,
+  body.mode-menu .mods-strip {
+    opacity: 0;
+    pointer-events: none !important;
+    transform: translateY(-6px);
   }
-  .hazard-strip.danger {
-    background: repeating-linear-gradient(-45deg, var(--rose), var(--rose) 9px, #14161b 9px, #14161b 18px);
-  }
-  .chamfer {
-    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-  }
-
-  /* HUD */
   .hud-top {
-    position: fixed; top: 12px; left: 14px; right: 14px;
+    position: fixed; top: 12px; left: 18px; right: 18px;
     display: flex; justify-content: space-between; align-items: flex-start;
-    pointer-events: none; z-index: 5; gap: 10px;
+    pointer-events: none; z-index: 5; gap: 12px;
+    transition: opacity 0.22s ease, transform 0.22s ease;
   }
-  .card {
-    background: var(--panel);
-    border: 1.5px solid var(--border);
-    border-top: 2px solid #525866;
-    border-radius: 2px;
-    padding: 8px 13px;
-    box-shadow: 0 6px 0 rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.05);
+  .stats-bar {
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+    background: linear-gradient(90deg, rgba(10, 8, 20, 0.78), rgba(10, 8, 20, 0.42));
+    border-bottom: 1px solid rgba(245, 208, 138, 0.24);
+    border-radius: 999px;
+    padding: 5px 16px 5px 12px;
+    backdrop-filter: blur(8px);
   }
-  .stats-bar { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
-  .stat { display: flex; flex-direction: column; gap: 3px; }
+  .svg-hull-wrap { position: relative; display: flex; align-items: center; }
+  #hp-pips { display: block; width: 92px; height: 42px; overflow: visible; transition: width 0.16s ease; }
+  #hp-pips .pip { fill: rgba(255, 255, 255, 0.11); stroke: rgba(255, 255, 255, 0.2); stroke-width: 1; transition: 0.16s; }
+  #hp-pips .pip.on { fill: var(--gold); stroke: #fff7e6; filter: drop-shadow(0 0 6px rgba(245, 208, 138, 0.55)); }
+  #hp-pips .pip.crit { fill: var(--rose); stroke: #fecdd3; filter: drop-shadow(0 0 7px rgba(251, 113, 133, 0.8)); }
+  #hp-pips .pip.shield { fill: none; stroke: var(--coolant); stroke-width: 3.4; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(45, 212, 191, 0.75)); }
+
+  .stat { display: flex; flex-direction: column; gap: 2px; }
   .stat .lbl {
-    font: 700 9.5px/1 var(--f-mono); color: var(--muted);
-    letter-spacing: 0.12em; text-transform: uppercase;
+    font: 600 9px/1 var(--f-mono); color: var(--muted);
+    letter-spacing: 0.14em; text-transform: uppercase;
   }
-  .stat .val { font: 700 17px/1.05 var(--f-mono); color: var(--text); }
-  .hp-pips { display: flex; gap: 4px; margin-top: 2px; }
-  .pip {
-    width: 12px; height: 11px; border-radius: 1px;
-    background: #1b1e25; border: 1px solid #353944;
-    transition: 0.12s;
+  .stat .val { font: 700 16px/1.05 var(--f-mono); color: var(--text); }
+  .round-val { color: var(--gold) !important; letter-spacing: 0.06em; white-space: nowrap; }
+  .essence-val { color: #fde047 !important; }
+
+  .od-halo-wrap { position: relative; display: inline-flex; align-items: center; gap: 8px; pointer-events: auto; }
+  #od-svg { width: 42px; height: 42px; display: block; }
+  #hud-od { transition: stroke-dashoffset 0.08s linear; }
+  .od-btn {
+    pointer-events: auto; cursor: pointer;
+    font: 700 10px/1 var(--f-mono); letter-spacing: 0.09em;
+    padding: 6px 12px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.05); color: var(--muted); transition: 0.14s;
   }
-  .pip.on {
-    background: var(--amber); border-color: #fde047;
-    box-shadow: 0 0 8px rgba(245, 184, 0, 0.55);
-  }
-  .pip.crit {
-    background: var(--rose); border-color: #fda4af;
-    box-shadow: 0 0 8px rgba(225, 29, 72, 0.75);
-  }
-  .pip.shield {
-    background: var(--coolant) !important; border-color: #99f6e4 !important;
-    box-shadow: 0 0 8px rgba(45, 212, 191, 0.7) !important;
+  .od-btn.ready {
+    color: #090710; background: linear-gradient(90deg, #f5d08a, #fb7185);
+    border-color: #fff3d1; box-shadow: 0 0 20px rgba(245, 208, 138, 0.55);
   }
 
-  .bar-wrap {
-    width: 108px; height: 8px; border-radius: 1px;
-    background: #14161b; border: 1px solid #333742;
-    overflow: hidden; margin-top: 3px;
-  }
-  .bar-fill {
-    height: 100%; width: 100%;
-    background: linear-gradient(90deg, var(--amber), var(--orange));
-    transition: width 0.06s linear;
-  }
-
-  .right-hud { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; justify-content: flex-end; }
+  .right-hud { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
   .style-box {
-    min-width: 138px; text-align: right;
-    border-right: 3px solid var(--orange);
+    min-width: 122px; text-align: right; padding: 4px 12px;
+    border-right: 2px solid var(--gold);
+    background: linear-gradient(270deg, rgba(11, 9, 20, 0.72), transparent);
     transition: transform 0.08s ease-out;
   }
-  .rank-row { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; }
+  .rank-row { display: flex; justify-content: flex-end; align-items: baseline; gap: 7px; }
   .rank-letter {
-    font: 700 32px/0.9 var(--f-display); letter-spacing: -0.02em;
-    color: var(--amber); text-shadow: 2px 2px 0 #000;
+    font: 700 30px/0.9 var(--f-display); font-style: italic;
+    color: var(--gold); text-shadow: 0 0 18px currentColor;
   }
-  .rank-tag { font: 700 10px/1 var(--f-mono); color: var(--muted); letter-spacing: 0.1em; }
-  .combo-txt { font: 700 11.5px/1.25 var(--f-mono); color: var(--amber); margin-top: 2px; }
-  .style-meter { width: 100%; height: 4px; border-radius: 0; background: #14161b; margin-top: 5px; overflow: hidden; }
-  .style-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--amber), var(--orange), var(--rose)); }
+  .rank-tag { font: 600 9.5px/1 var(--f-mono); color: var(--muted); letter-spacing: 0.12em; }
+  .combo-txt { font: 600 11px/1.2 var(--f-mono); color: var(--gold); margin-top: 2px; }
+  .style-meter { width: 100%; height: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); margin-top: 4px; overflow: hidden; }
+  .style-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--violet), var(--rose)); }
 
   .mute-btn {
     pointer-events: auto; cursor: pointer;
-    font: 700 10.5px/1 var(--f-mono); color: var(--text); letter-spacing: 0.06em;
-    background: #17191f; border: 1.5px solid var(--border);
-    box-shadow: 0 3px 0 #07080a;
-    padding: 9px 10px; border-radius: 2px; transition: 0.1s;
+    font: 600 10px/1 var(--f-mono); color: var(--text); letter-spacing: 0.07em;
+    background: rgba(11, 9, 20, 0.65); border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 8px 11px; border-radius: 999px; transition: 0.14s; backdrop-filter: blur(6px);
   }
-  .mute-btn:hover { border-color: var(--amber); color: var(--amber); }
-  .mute-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #07080a; }
+  .mute-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .mic-btn.live { border-color: #4ade80 !important; background: rgba(34, 197, 94, 0.18) !important; color: #bbf7d0 !important; }
+
+  .box-btn, .punch-btn {
+    pointer-events: auto; cursor: pointer;
+    font: 700 10px/1 var(--f-mono); letter-spacing: 0.07em;
+    padding: 6px 11px; border-radius: 999px; transition: 0.14s;
+  }
+  .box-btn { border: 1px solid rgba(245, 208, 138, 0.35); background: rgba(245, 208, 138, 0.08); color: var(--gold); }
+  .box-btn.ready { background: var(--gold); color: #090710; border-color: #fff3d1; box-shadow: 0 0 18px rgba(245, 208, 138, 0.48); }
+  .box-btn:disabled { opacity: 0.45; cursor: default; }
+  .punch-btn { border: 1px solid rgba(192, 132, 252, 0.4); background: rgba(192, 132, 252, 0.12); color: #e9d5ff; }
+  .punch-btn.ready { background: linear-gradient(90deg, var(--violet), var(--rose)); color: #fff; border-color: var(--gold); box-shadow: 0 0 16px rgba(251, 113, 133, 0.5); }
+
+  .weapon-pill {
+    pointer-events: auto; display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font: 700 10px/1 var(--f-mono);
+    border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(15, 12, 26, 0.85); color: var(--text);
+  }
+  .weapon-pill.god { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 14px rgba(245, 208, 138, 0.3); }
+  .weapon-pill.shit { border-color: rgba(155, 149, 176, 0.35); color: var(--muted); }
+  .weapon-pill.punched { border-color: var(--rose) !important; color: var(--gold) !important; box-shadow: 0 0 16px rgba(251, 113, 133, 0.48) !important; }
+  .scrap-btn {
+    cursor: pointer; border: none; background: rgba(255,255,255,0.12);
+    color: var(--text); border-radius: 999px; padding: 2px 6px; font: 700 9px/1 var(--f-mono);
+  }
+  .scrap-btn:hover { background: var(--rose); color: #fff; }
+  .coop-pill {
+    pointer-events: auto; display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font: 700 10px/1 var(--f-mono);
+    border: 1px solid rgba(45, 212, 191, 0.5); background: rgba(45, 212, 191, 0.12); color: var(--coolant);
+  }
 
   .mods-strip {
-    position: fixed; bottom: 12px; left: 14px;
-    display: flex; gap: 5px; flex-wrap: wrap; max-width: 72vw;
+    position: fixed; bottom: 14px; left: 18px;
+    display: flex; gap: 6px; flex-wrap: wrap; max-width: 72vw;
     pointer-events: none; z-index: 5;
   }
   .mod-chip {
-    font: 700 9.5px/1 var(--f-mono); letter-spacing: 0.07em;
-    color: var(--text); background: #17191f;
-    border: 1px solid #3d4350; border-left: 3px solid var(--amber);
-    padding: 4px 7px; border-radius: 1px;
+    font: 600 9.5px/1 var(--f-mono); letter-spacing: 0.06em;
+    color: var(--text); background: rgba(11, 9, 20, 0.72);
+    border: 1px solid rgba(245, 208, 138, 0.25);
+    padding: 4px 8px; border-radius: 999px;
   }
 
-  /* Overlays */
-  .overlay {
-    position: fixed; inset: 0; z-index: 20;
-    display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at center, rgba(12, 13, 16, 0.58), rgba(8, 9, 12, 0.88));
+  .bounty-bar {
+    position: fixed; top: 72px; left: 18px; z-index: 5; pointer-events: none;
+    background: linear-gradient(90deg, rgba(12, 10, 22, 0.85), transparent);
+    border-left: 2px solid var(--gold); padding: 4px 12px;
+    font: 600 10.5px/1.3 var(--f-mono); color: var(--gold);
+    display: flex; align-items: center; gap: 8px;
   }
-  .overlay.hidden { display: none; }
-  .modal {
-    width: min(860px, 94vw);
-    background: var(--panel-deep);
-    border: 2px solid #3c414e;
-    border-radius: 2px;
-    padding: 0;
-    overflow: hidden;
-    box-shadow: 0 18px 0 rgba(0, 0, 0, 0.72), 0 28px 70px rgba(0, 0, 0, 0.85);
-    text-align: left;
+  .bounty-bar.done { border-left-color: #4ade80; color: #86efac; }
+  .buff-strip { display: flex; gap: 6px; flex-wrap: wrap; }
+  .buff-chip {
+    padding: 3px 8px; border-radius: 999px; font: 700 9.5px/1 var(--f-mono);
+    background: rgba(251, 113, 133, 0.24); border: 1px solid var(--rose); color: #fecdd3;
   }
-  .modal-body { padding: 20px 26px 22px; }
-  .deck-header {
-    display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap;
-    padding-bottom: 12px; border-bottom: 1px solid #2b2f39;
-  }
-  .serial-tag {
-    font: 700 10px/1.2 var(--f-mono); letter-spacing: 0.14em; color: var(--amber);
-    text-transform: uppercase; margin-bottom: 4px;
-  }
-  .title {
-    font: 700 clamp(34px, 5vw, 52px)/0.92 var(--f-display);
-    letter-spacing: 0.06em; color: var(--text); text-transform: uppercase;
-    text-shadow: 3px 3px 0 var(--orange);
-  }
-  .rig-badge {
-    font: 700 10.5px/1.35 var(--f-mono); color: #111317; background: var(--amber);
-    padding: 5px 10px; letter-spacing: 0.08em; text-transform: uppercase;
-    clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px);
-  }
-  .subtitle {
-    margin-top: 10px; font: 600 13.5px/1.45 var(--f-display); color: #b9bec9;
-  }
-  .subtitle b { color: var(--text); }
+  .buff-chip.x2 { background: rgba(245, 208, 138, 0.22); border-color: var(--gold); color: #fff3d1; }
 
-  .switch-row {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-    margin-top: 14px;
-  }
-  .mode-pills {
-    display: inline-flex; gap: 4px; padding: 3px;
-    background: #171a20; border: 1px solid #2f3440; border-radius: 2px;
-  }
-  .mode-pill {
-    cursor: pointer; border: 1px solid transparent; border-radius: 1px;
-    padding: 7px 11px; background: transparent; color: var(--muted);
-    font: 700 10.5px/1 var(--f-mono); letter-spacing: 0.06em; transition: 0.12s;
-  }
-  .mode-pill:hover { color: var(--text); }
-  .mode-pill.active {
-    background: var(--amber); color: #111317; border-color: #fde047;
-  }
-
-  .diff-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-  .diff-pill {
-    cursor: pointer; padding: 7px 11px; border-radius: 1px;
-    font: 700 10.5px/1 var(--f-mono); letter-spacing: 0.05em;
-    background: #171a20; border: 1px solid #343946; color: var(--muted); transition: 0.12s;
-  }
-  .diff-pill:hover { border-color: var(--orange); color: var(--text); }
-  .diff-pill.active {
-    background: var(--rose); border-color: #fda4af; color: #fff;
-    box-shadow: 0 2px 0 #881337;
-  }
-
-  .controls-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-    gap: 8px; margin: 14px 0 12px; text-align: left;
-  }
-  .ctrl-card {
-    background: #16181e; border: 1px solid #2d313c; border-top: 2px solid #414756;
-    border-radius: 2px; padding: 10px 11px; display: flex; flex-direction: column; gap: 6px;
-  }
-  .ctrl-head { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-  .ctrl-role {
-    order: -1;
-    font: 700 9.5px/1 var(--f-mono); letter-spacing: 0.1em;
-    color: #111317; background: var(--amber);
-    border-radius: 1px; padding: 3px 6px;
-  }
-  .ctrl-keys { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11px; color: var(--muted); }
-  kbd {
-    display: inline-block; padding: 3px 6px; border-radius: 2px;
-    font: 700 10px/1.1 var(--f-mono); color: var(--text);
-    background: #232730; border: 1px solid #4d5464;
-    box-shadow: 0 2px 0 #090a0d;
-  }
-  .ctrl-card span { font: 500 12px/1.38 var(--f-display); color: #c4c9d4; }
-
-  .tips-strip {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-    margin: 0 0 16px; text-align: left;
-  }
-  @media (max-width: 680px) { .tips-strip { grid-template-columns: 1fr; } }
-  .tip-item {
-    background: #14171c; border: 1px solid #2b2f39; border-left: 3px solid var(--orange);
-    border-radius: 2px; padding: 8px 10px; font: 500 11.5px/1.38 var(--f-display); color: #b9bec9;
-  }
-  .tip-item > b:first-child {
-    display: block; font: 700 10px/1.2 var(--f-mono); color: var(--amber);
-    margin-bottom: 3px; letter-spacing: 0.06em;
-  }
-  .tip-item b { color: var(--text); }
-
-  .primary-btn, .secondary-btn, .danger-btn {
-    cursor: pointer; border-radius: 2px;
-    padding: 12px 24px; font: 700 13px/1 var(--f-mono);
-    letter-spacing: 0.1em; text-transform: uppercase;
-    transition: transform 0.08s, box-shadow 0.08s, border-color 0.1s;
-  }
-  .primary-btn {
-    border: 1.5px solid #ff915a; color: #0e0f12;
-    background: var(--orange);
-    box-shadow: 0 4px 0 #7c2d12;
-    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-  }
-  .primary-btn:hover { background: #ff713d; transform: translateY(-1px); box-shadow: 0 5px 0 #7c2d12; }
-  .primary-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #7c2d12; }
-
-  .secondary-btn {
-    color: var(--text); background: #1d2028;
-    border: 1.5px solid #484f5e;
-    box-shadow: 0 4px 0 #090a0d;
-  }
-  .secondary-btn:hover { border-color: var(--amber); color: var(--amber); transform: translateY(-1px); }
-  .secondary-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #090a0d; }
-
-  .danger-btn {
-    color: #fecdd3; background: #2c131b;
-    border: 1.5px solid var(--rose);
-    box-shadow: 0 4px 0 #4c0519;
-  }
-  .danger-btn:hover { background: #4c0519; transform: translateY(-1px); }
-  .danger-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #4c0519; }
-
-  .btn-row { display: flex; gap: 10px; justify-content: flex-start; align-items: center; flex-wrap: wrap; margin-top: 14px; }
-  .btn-row.center { justify-content: center; }
-  .shortcut-foot {
-    margin-top: 14px; padding-top: 10px; border-top: 1px solid #262a33;
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-    font: 500 10.5px/1.4 var(--f-mono); color: var(--muted);
-  }
-  .best-line { font: 700 11px/1.2 var(--f-mono); color: var(--amber); letter-spacing: 0.06em; }
-
-  .pause-stats {
-    display: flex; justify-content: flex-start; gap: 20px; flex-wrap: wrap;
-    margin: 14px 0 4px; padding: 10px 14px;
-    background: #171a20; border: 1px solid #2f3440; border-left: 3px solid var(--orange);
-    font: 700 12.5px/1 var(--f-mono); color: var(--text);
-  }
-  .pause-stats span b { color: var(--amber); }
-
-  /* Mutation Draft Cartridges */
-  .draft-grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px;
-  }
-  @media (max-width: 720px) { .draft-grid { grid-template-columns: 1fr; } }
-  .draft-card {
-    cursor: pointer; text-align: left;
-    background: #171a20;
-    border: 1.5px solid #393f4c; border-left: 4px solid var(--amber);
-    border-radius: 2px; padding: 15px;
-    box-shadow: 0 5px 0 #090a0d;
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
-    transition: transform 0.1s, border-color 0.12s, background 0.12s;
-  }
-  .draft-card:hover {
-    transform: translateY(-3px);
-    border-color: var(--orange); border-left-color: var(--orange);
-    background: #1e222a;
-    box-shadow: 0 8px 0 #7c2d12;
-  }
-  .draft-key {
-    display: inline-block; font: 700 10px/1 var(--f-mono);
-    color: #111317; background: var(--amber);
-    border-radius: 1px; padding: 3px 6px; margin-bottom: 10px;
-  }
-  .draft-key.void { background: var(--rose); color: #fff; }
-  .draft-name { font: 700 16px/1.15 var(--f-display); color: var(--text); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.03em; }
-  .draft-desc { font: 500 12.5px/1.42 var(--f-display); color: #b9bec9; }
-
-  /* Story Comms Banner & Boss Health Bar */
   .comms-banner {
-    position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
-    z-index: 6; pointer-events: none;
-    background: rgba(17, 19, 23, 0.95); border: 1.5px solid #3e4452;
-    border-left: 4px solid var(--amber); border-radius: 2px;
-    padding: 8px 16px; max-width: min(640px, 88vw);
-    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.6);
+    position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+    z-index: 6; pointer-events: none; text-align: center;
+    background: linear-gradient(90deg, transparent, rgba(11, 9, 22, 0.86) 18%, rgba(11, 9, 22, 0.86) 82%, transparent);
+    border-top: 1px solid rgba(245, 208, 138, 0.28);
+    border-bottom: 1px solid rgba(245, 208, 138, 0.28);
+    padding: 7px 36px; max-width: min(680px, 90vw);
     opacity: 0; transition: opacity 0.25s;
   }
   .comms-banner.show { opacity: 1; }
-  .comms-banner.boss { border-color: var(--rose); border-left-color: var(--rose); }
-  .comms-tag { font: 700 10px/1.2 var(--f-mono); color: var(--amber); letter-spacing: 0.12em; }
-  .comms-msg { font: 600 13px/1.38 var(--f-display); color: var(--text); margin-top: 2px; }
+  .comms-banner.boss { border-color: rgba(251, 113, 133, 0.55); }
+  .comms-tag { font: 700 9.5px/1.2 var(--f-mono); color: var(--gold); letter-spacing: 0.16em; }
+  .comms-msg { font: 500 13px/1.35 var(--f-display); color: var(--text); margin-top: 2px; }
 
   .boss-bar {
-    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-    width: min(540px, 84vw); z-index: 6; pointer-events: none;
-    background: rgba(17, 19, 23, 0.95); border: 2px solid var(--rose);
-    border-radius: 2px; padding: 9px 14px;
-    box-shadow: 0 6px 0 #4c0519;
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    width: min(560px, 84vw); z-index: 6; pointer-events: none;
+    padding: 8px 18px;
+    background: linear-gradient(90deg, transparent, rgba(14, 9, 20, 0.88) 14%, rgba(14, 9, 20, 0.88) 86%, transparent);
   }
   .boss-bar.hidden { display: none; }
-  .boss-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
-  .boss-name { font: 700 12px/1 var(--f-mono); color: #fda4af; letter-spacing: 0.12em; }
-  .boss-phase { font: 700 10px/1 var(--f-mono); color: var(--amber); }
-  .boss-track { width: 100%; height: 9px; border-radius: 1px; background: #0c0d10; border: 1px solid #3d212b; overflow: hidden; }
-  .boss-fill { height: 100%; width: 100%; background: repeating-linear-gradient(-45deg, var(--rose), var(--rose) 10px, #fb7185 10px, #fb7185 20px); transition: width 0.08s linear; }
+  .boss-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .boss-name { font: 700 11.5px/1 var(--f-mono); color: #fecdd3; letter-spacing: 0.14em; }
+  .boss-phase { font: 600 9.5px/1 var(--f-mono); color: var(--gold); letter-spacing: 0.1em; }
+  .boss-track {
+    width: 100%; height: 6px; border-radius: 99px;
+    background: rgba(255, 255, 255, 0.1); overflow: hidden;
+    box-shadow: 0 0 18px rgba(251, 113, 133, 0.22);
+  }
+  .boss-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #fb7185, #c084fc, #f5d08a); transition: width 0.08s linear; }
 
-  .od-btn {
-    pointer-events: auto; cursor: pointer;
-    font: 700 10px/1 var(--f-mono); letter-spacing: 0.08em;
-    padding: 6px 9px; border-radius: 2px; border: 1px solid #3d4350;
-    background: #171a20; color: var(--muted); transition: 0.12s;
+  /* Frameless Open Galaxy Launch Screen (Shallow Depth Luxury) */
+  .overlay {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 60% 42%, rgba(88, 28, 135, 0.12), rgba(5, 4, 11, 0.78));
+    backdrop-filter: blur(4px);
   }
-  .od-btn.ready {
-    color: #0e0f12; background: var(--amber);
-    border-color: #fde047; box-shadow: 0 2px 0 #854d0e;
+  .overlay.hidden { display: none; }
+  #screen-start {
+    flex-direction: column; justify-content: space-between; align-items: stretch;
+    padding: clamp(18px, 3vh, 32px) clamp(22px, 4vw, 52px);
+    background: radial-gradient(circle at 68% 45%, rgba(192, 132, 252, 0.07), rgba(5, 4, 11, 0.42) 55%, rgba(5, 4, 11, 0.78) 100%);
+    backdrop-filter: none;
   }
-  .hidden { display: none !important; }
-  .round-val { color: var(--orange) !important; letter-spacing: 0.05em; white-space: nowrap; }
-  .essence-val { color: var(--amber) !important; }
-  .box-btn {
-    pointer-events: auto; cursor: pointer;
-    font: 700 10px/1 var(--f-mono); letter-spacing: 0.07em;
-    padding: 6px 9px; border-radius: 2px; border: 1px solid #6b5314;
-    background: #1b170e; color: var(--amber); transition: 0.12s;
+  .galaxy-topbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09); padding-bottom: 12px;
   }
-  .box-btn.ready {
-    background: var(--amber); color: #0e0f12;
-    border-color: #fef08a; box-shadow: 0 2px 0 #854d0e;
+  .brand-crumb { font: 600 10px/1.2 var(--f-mono); letter-spacing: 0.24em; color: var(--gold); text-transform: uppercase; }
+  .galaxy-hero {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 28px; flex-wrap: wrap;
+    margin: auto 0;
   }
-  .box-btn:disabled { opacity: 0.45; cursor: default; }
-  .weapon-pill {
-    pointer-events: auto; display: inline-flex; align-items: center; gap: 6px;
-    padding: 4px 8px; border-radius: 2px; font: 700 10px/1 var(--f-mono);
-    border: 1.5px solid #484f5e; background: #171a20; color: var(--text);
+  .hero-left { max-width: 560px; }
+  .galaxy-title {
+    font: 300 clamp(44px, 6.5vw, 76px)/0.92 var(--f-display);
+    letter-spacing: 0.18em; color: var(--text); text-transform: uppercase;
+    text-shadow: 0 0 36px rgba(245, 208, 138, 0.25);
   }
-  .weapon-pill.god { border-color: var(--amber); color: var(--amber); }
-  .weapon-pill.shit { border-color: #525866; color: var(--muted); }
-  .scrap-btn {
-    cursor: pointer; border: 1px solid #4a505e; background: #232730;
-    color: var(--text); border-radius: 1px; padding: 2px 5px; font: 700 9px/1 var(--f-mono);
+  .galaxy-title b { font-weight: 700; color: var(--gold); }
+  .galaxy-quote {
+    margin-top: 10px; font: 400 14.5px/1.48 var(--f-display); color: #cfc9de; max-width: 480px;
   }
-  .scrap-btn:hover { background: var(--rose); color: #fff; border-color: #fda4af; }
-  .coop-pill {
-    pointer-events: auto; display: inline-flex; align-items: center; gap: 6px;
-    padding: 4px 8px; border-radius: 2px; font: 700 10px/1 var(--f-mono);
-    border: 1px solid var(--coolant); background: rgba(45, 212, 191, 0.12); color: var(--coolant);
+  .galaxy-quote b { color: var(--gold); font-weight: 600; }
+
+  .hangar-panel {
+    display: flex; flex-direction: column; gap: 10px; min-width: min(440px, 100%);
+    background: rgba(9, 8, 18, 0.56); border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px); border-radius: 16px; padding: 14px 16px;
   }
-  .coop-pill.hidden { display: none; }
-  .coop-box {
-    margin: 14px 0 10px; padding: 14px 16px; border-radius: 2px;
-    background: #16181e; border: 1.5px solid #353944; border-left: 3px solid var(--coolant);
+  .hangar-lbl {
+    font: 600 9.5px/1 var(--f-mono); letter-spacing: 0.16em; color: var(--muted);
+    display: flex; justify-content: space-between;
+  }
+  .loadout-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .loadout-chip {
+    cursor: pointer; text-align: left; padding: 8px 10px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text); transition: 0.15s;
+  }
+  .loadout-chip:hover { border-color: rgba(245, 208, 138, 0.45); background: rgba(255, 255, 255, 0.06); }
+  .loadout-chip.active {
+    border-color: var(--gold); background: rgba(245, 208, 138, 0.12);
+    box-shadow: 0 0 18px rgba(245, 208, 138, 0.18);
+  }
+  .loadout-chip.orb-chip.active {
+    border-color: var(--violet); background: rgba(192, 132, 252, 0.13);
+    box-shadow: 0 0 18px rgba(192, 132, 252, 0.22);
+  }
+  .lc-name { font: 700 11.5px/1.2 var(--f-display); letter-spacing: 0.04em; color: var(--text); }
+  .lc-sub { font: 500 9.5px/1.25 var(--f-mono); color: var(--muted); margin-top: 2px; }
+  .loadout-chip.active .lc-name { color: var(--gold); }
+  .loadout-chip.orb-chip.active .lc-name { color: #e9d5ff; }
+
+  .galaxy-bottom {
+    border-top: 1px solid rgba(255, 255, 255, 0.09); padding-top: 14px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .galaxy-actions {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+
+  .mode-pills {
+    display: inline-flex; gap: 4px; padding: 3px;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+  }
+  .mode-pill {
+    cursor: pointer; border: none; border-radius: 999px;
+    padding: 6px 12px; background: transparent; color: var(--muted);
+    font: 600 10px/1 var(--f-mono); letter-spacing: 0.06em; transition: 0.14s;
+  }
+  .mode-pill:hover { color: var(--text); }
+  .mode-pill.active { background: rgba(245, 208, 138, 0.18); color: var(--gold); }
+
+  .diff-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .diff-pill {
+    cursor: pointer; padding: 6px 12px; border-radius: 999px;
+    font: 600 10px/1 var(--f-mono); letter-spacing: 0.06em;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); color: var(--muted); transition: 0.14s;
+  }
+  .diff-pill:hover { border-color: var(--rose); color: var(--text); }
+  .diff-pill.active {
+    background: rgba(251, 113, 133, 0.18); border-color: var(--rose); color: #fecdd3;
+    box-shadow: 0 0 14px rgba(251, 113, 133, 0.25);
+  }
+
+  .controls-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
     text-align: left;
+  }
+  @media (max-width: 820px) { .controls-grid { grid-template-columns: repeat(2, 1fr); } }
+  .ctrl-card {
+    border-left: 1px solid rgba(245, 208, 138, 0.26);
+    padding: 2px 0 2px 10px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .ctrl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .ctrl-role {
+    font: 700 9.5px/1 var(--f-mono); letter-spacing: 0.1em; color: var(--gold);
+  }
+  .ctrl-keys { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 10.5px; color: var(--muted); }
+  kbd {
+    display: inline-block; padding: 2px 6px; border-radius: 4px;
+    font: 600 9.5px/1.1 var(--f-mono); color: var(--text);
+    background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .ctrl-card span { font: 400 11.5px/1.35 var(--f-display); color: #b7b1ca; }
+
+  .primary-btn, .secondary-btn, .danger-btn {
+    cursor: pointer; border-radius: 999px;
+    padding: 12px 26px; font: 700 12px/1 var(--f-mono);
+    letter-spacing: 0.12em; text-transform: uppercase;
+    transition: transform 0.12s, box-shadow 0.14s, border-color 0.14s;
+  }
+  .primary-btn {
+    border: none; color: #090710;
+    background: linear-gradient(95deg, #f5d08a, #fb7185);
+    box-shadow: 0 0 26px rgba(245, 208, 138, 0.38);
+  }
+  .primary-btn:hover { transform: translateY(-1px) scale(1.02); box-shadow: 0 0 36px rgba(245, 208, 138, 0.62); }
+  .secondary-btn {
+    color: var(--text); background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  .secondary-btn:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-1px); }
+  .danger-btn {
+    color: #fecdd3; background: rgba(225, 29, 72, 0.18);
+    border: 1px solid rgba(251, 113, 133, 0.4);
+  }
+  .danger-btn:hover { border-color: var(--rose); background: rgba(225, 29, 72, 0.35); }
+
+  .btn-row { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .shortcut-foot { font: 500 10px/1.4 var(--f-mono); color: var(--muted); }
+  .best-line { font: 600 10.5px/1.2 var(--f-mono); color: var(--gold); letter-spacing: 0.08em; }
+
+  /* Sleek Celestial Sub-Modals (Co-Op, Pause, Draft, Victory, Over) */
+  .modal {
+    width: min(820px, 94vw);
+    background: var(--panel-solid);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px 28px;
+    box-shadow: 0 26px 90px rgba(0, 0, 0, 0.85), 0 0 60px rgba(192, 132, 252, 0.08);
+    text-align: center;
+  }
+  .title {
+    font: 300 clamp(28px, 4.5vw, 42px)/1 var(--f-display);
+    letter-spacing: 0.14em; color: var(--text); text-transform: uppercase;
+  }
+  .title b { font-weight: 700; color: var(--gold); }
+  .subtitle { margin-top: 8px; font: 400 13.5px/1.5 var(--f-display); color: #cfc9de; }
+  .pause-stats {
+    display: flex; justify-content: center; gap: 18px; flex-wrap: wrap;
+    margin: 14px 0 8px; padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;
+    font: 600 12px/1 var(--f-mono); color: var(--text);
+  }
+  .pause-stats span b { color: var(--gold); }
+
+  /* Mutation Draft Cards */
+  .draft-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+  @media (max-width: 720px) { .draft-grid { grid-template-columns: 1fr; } }
+  .draft-card {
+    cursor: pointer; text-align: left;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px; padding: 16px; transition: 0.15s;
+  }
+  .draft-card:hover {
+    transform: translateY(-4px); border-color: var(--gold);
+    background: rgba(245, 208, 138, 0.08); box-shadow: 0 12px 30px rgba(245, 208, 138, 0.14);
+  }
+  .draft-key {
+    display: inline-block; font: 700 9.5px/1 var(--f-mono);
+    color: var(--gold); background: rgba(245, 208, 138, 0.14);
+    border: 1px solid rgba(245, 208, 138, 0.35); border-radius: 999px;
+    padding: 3px 8px; margin-bottom: 10px;
+  }
+  .draft-key.void { color: #f5d0fe; background: rgba(192, 132, 252, 0.18); border-color: rgba(192, 132, 252, 0.5); }
+  .draft-name { font: 700 15px/1.2 var(--f-display); color: var(--text); margin-bottom: 6px; }
+  .draft-desc { font: 400 12.5px/1.45 var(--f-display); color: #c4bed6; }
+
+  /* Comic Cutscene Stage */
+  .comic-modal {
+    width: min(880px, 94vw);
+    background: #0a0814; border: 1px solid rgba(245, 208, 138, 0.36);
+    border-radius: 16px; padding: 18px 22px;
+    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.9);
+  }
+  .comic-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;
+  }
+  .comic-grid {
+    display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; align-items: stretch;
+  }
+  @media (max-width: 720px) { .comic-grid { grid-template-columns: 1fr; } }
+  .comic-art-panel {
+    position: relative; overflow: hidden; border-radius: 10px;
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    background: radial-gradient(circle at 65% 30%, rgba(192, 132, 252, 0.25), #07050e);
+    min-height: 230px; display: flex; flex-direction: column; justify-content: space-between; padding: 12px;
+  }
+  .comic-tag {
+    align-self: flex-start; background: var(--gold); color: #090710;
+    font: 700 10px/1 var(--f-mono); padding: 4px 8px; border-radius: 4px; transform: rotate(-1.5deg);
+  }
+  .comic-bubble {
+    background: #f8f5ef; color: #0e0b16; border: 2px solid #090710;
+    border-radius: 10px; padding: 9px 12px; font: 700 12.5px/1.35 var(--f-display);
+    box-shadow: 4px 4px 0 rgba(251, 113, 133, 0.75);
+  }
+  .comic-text-panel {
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 16px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.03); text-align: left;
+  }
+  .comic-quote { font: 700 21px/1.2 var(--f-display); color: var(--gold); }
+  .comic-body { font: 400 13.5px/1.55 var(--f-display); color: #dcd6ea; margin: 12px 0; }
+  .comic-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap;
+  }
+  .skip-chk { display: inline-flex; align-items: center; gap: 6px; font: 500 11px/1 var(--f-mono); color: var(--muted); cursor: pointer; }
+
+  .coop-box {
+    margin: 14px 0 10px; padding: 14px 16px; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(45, 212, 191, 0.3); text-align: left;
   }
   .coop-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
   .coop-input {
-    flex: 1; min-width: 140px; padding: 8px 10px; border-radius: 2px;
-    border: 1.5px solid #3c424f; background: #0c0d10;
+    flex: 1; min-width: 140px; padding: 9px 12px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.2); background: rgba(5,4,11,0.85);
     color: var(--text); font: 700 13px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase;
   }
   .coop-status {
-    margin-top: 10px; font: 600 11.5px/1.4 var(--f-mono); color: var(--coolant);
-    padding: 8px 10px; border-radius: 2px; background: #0c0d10; border: 1px solid #2b333d;
+    margin-top: 10px; font: 500 11.5px/1.4 var(--f-mono); color: var(--coolant);
+    padding: 8px 12px; border-radius: 10px; background: rgba(5,4,11,0.7); border: 1px solid rgba(45,212,191,0.25);
   }
   .coop-code-badge {
-    font: 700 16px/1 var(--f-mono); color: var(--amber); letter-spacing: 0.14em;
-    background: #1d1a11; border: 1.5px solid var(--amber);
-    padding: 6px 12px; border-radius: 2px; display: inline-block;
+    font: 700 16px/1 var(--f-mono); color: var(--gold); letter-spacing: 0.14em;
+    background: rgba(245, 208, 138, 0.12); border: 1px solid var(--gold);
+    padding: 6px 14px; border-radius: 999px; display: inline-block;
   }
-  .mic-btn.live {
-    border-color: #4ade80 !important;
-    background: rgba(34, 197, 94, 0.2) !important;
-    color: #bbf7d0 !important;
-  }
-  .punch-btn {
-    pointer-events: auto; cursor: pointer;
-    font: 700 10px/1 var(--f-mono); letter-spacing: 0.06em;
-    padding: 6px 8px; border-radius: 2px; border: 1px solid #6b3346;
-    background: #23141b; color: #fda4af; transition: 0.12s;
-  }
-  .punch-btn.ready {
-    background: var(--orange); color: #0e0f12;
-    border-color: var(--amber); box-shadow: 0 2px 0 #7c2d12;
-  }
-  .punch-btn:disabled { opacity: 0.42; cursor: default; }
-  .weapon-pill.punched { border-color: var(--orange) !important; color: var(--amber) !important; box-shadow: 0 0 12px rgba(255, 90, 31, 0.4) !important; }
-  .bounty-bar {
-    position: fixed; top: 68px; left: 14px; z-index: 5; pointer-events: none;
-    background: rgba(17, 19, 23, 0.94); border: 1.5px solid #3b404c;
-    border-left: 3px solid var(--amber); border-radius: 2px; padding: 5px 10px;
-    font: 700 10.5px/1.3 var(--f-mono); color: var(--amber);
-    display: flex; align-items: center; gap: 8px;
-  }
-  .bounty-bar.done { border-color: #22c55e; border-left-color: #22c55e; color: #86efac; }
-  .buff-strip { display: flex; gap: 6px; flex-wrap: wrap; }
-  .buff-chip {
-    padding: 3px 7px; border-radius: 1px; font: 700 9.5px/1 var(--f-mono);
-    background: #3a111c; border: 1px solid var(--rose); color: #fecdd3;
-  }
-  .buff-chip.x2 { background: #33270a; border-color: var(--amber); color: #fef08a; }
+  .hidden { display: none !important; }
 </style>
 </head>
-<body>
+<body class="mode-menu">
 <canvas id="arena"></canvas>
 <audio id="coop-voice-audio" autoplay playsinline></audio>
 
 <div class="hud-top">
-  <div class="card stats-bar">
-    <div class="stat">
-      <span class="lbl">Integrity</span>
-      <div class="hp-pips" id="hp-pips"></div>
+  <div class="stats-bar">
+    <div class="svg-hull-wrap" title="Integrity Blades &amp; Shield Outer Arc">
+      <svg id="hp-pips" viewBox="0 0 186 48"></svg>
     </div>
     <div class="stat">
-      <span class="lbl">Round</span>
+      <span class="lbl">Sector</span>
       <span class="val round-val" id="hud-wave">ROUND 01</span>
     </div>
     <div class="stat">
@@ -471,19 +483,22 @@
     <button class="box-btn" id="btn-box" title="Spin the Mystery Box (? ? ?) for 950 Essence [B]">[B] BOX 950</button>
     <div class="weapon-pill hidden" id="weapon-pill">
       <span id="weapon-name">STANDARD ORB</span>
-      <button class="scrap-btn" id="btn-scrap" title="Discard weapon back to Standard Orb [X]">[X]</button>
+      <button class="scrap-btn" id="btn-scrap" title="Discard weapon back to Solar Core [X]">[X]</button>
     </div>
-    <button class="punch-btn hidden" id="btn-punch" title="Overclock / Pack-a-Punch current weapon for 2500 Essence [U]">[U] PUNCH 2500</button>
+    <button class="punch-btn hidden" id="btn-punch" title="Overclock current weapon to Mk.II for 2500 Essence [U]">[U] PUNCH 2500</button>
     <div class="coop-pill hidden" id="coop-pill">CO-OP P1</div>
-    <div class="stat">
-      <span class="lbl">Overdrive [Q]</span>
-      <div class="bar-wrap"><div class="bar-fill" id="hud-od" style="width:0%;background:linear-gradient(90deg,#fbbf24,#f43f5e);"></div></div>
+    <div class="od-halo-wrap">
+      <svg id="od-svg" viewBox="0 0 42 42">
+        <circle cx="21" cy="21" r="17" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.2"/>
+        <circle id="hud-od" cx="21" cy="21" r="17" fill="none" stroke="#f5d08a" stroke-width="3.4" stroke-dasharray="106.8" stroke-dashoffset="106.8" stroke-linecap="round" transform="rotate(-90 21 21)"/>
+        <text x="21" y="24" text-anchor="middle" fill="#f5d08a" font-size="9.5" font-family="monospace" font-weight="700">[Q]</text>
+      </svg>
+      <button class="od-btn" id="btn-od">[Q] NOVA</button>
     </div>
-    <button class="od-btn" id="btn-od">[Q] NOVA</button>
   </div>
 
   <div class="right-hud">
-    <div class="card style-box" id="style-box">
+    <div class="style-box" id="style-box">
       <div class="rank-row">
         <span class="rank-tag">STYLE</span>
         <span class="rank-letter" id="rank-letter">D</span>
@@ -492,14 +507,14 @@
       <div class="style-meter"><div class="style-fill" id="style-fill"></div></div>
     </div>
     <button class="mute-btn mic-btn hidden" id="btn-mic" title="Toggle Co-Op Voice Chat Mic [V]">[V] MIC: OFF</button>
-    <button class="mute-btn" id="btn-stop" style="display:none;">[ESC] STOP</button>
-    <button class="mute-btn" id="btn-ctrl">[C] CTRL: TRACKPAD</button>
+    <button class="mute-btn" id="btn-stop" style="display:none;">[ESC] PAUSE</button>
+    <button class="mute-btn" id="btn-ctrl">[C] RIG: FLOW</button>
     <button class="mute-btn" id="btn-mute">[M] AUDIO: ON</button>
   </div>
 </div>
 
 <div class="bounty-bar hidden" id="bounty-bar">
-  <span id="bounty-txt">BOUNTY: --</span>
+  <span id="bounty-txt">CONTRACT: --</span>
   <div class="buff-strip" id="buff-strip"></div>
 </div>
 
@@ -518,176 +533,175 @@
 
 <div class="mods-strip" id="mods-strip"></div>
 
-<!-- Start Screen -->
+<!-- Open Galaxy Launch Bay -->
 <div class="overlay" id="screen-start">
-  <div class="modal chamfer">
-    <div class="hazard-strip"></div>
-    <div class="modal-body">
-      <div class="deck-header">
-        <div>
-          <div class="serial-tag">OBSIDIAN STATION // SECTOR 09 SALVAGE TELEMETRY</div>
-          <div class="title">GRAVWHIP</div>
-        </div>
-        <div class="rig-badge">UNIT-09 // MK.IV TETHER RIG</div>
-      </div>
-      <p class="subtitle">
-        Herd pack-flocking swarms into S-curves, plow supersonic <b>Rail-Bowling</b> streaks, gamble at the <b>? ? ? Mystery Box</b>, Overclock weapons via <b>[U] Pack-a-Punch</b>, and survive <b>20 escalating Breach Rounds</b>.
+  <div class="galaxy-topbar">
+    <div class="brand-crumb">CELESTIAL BREACH // SECTOR 09 // 20-ROUND GAUNTLET</div>
+    <div class="diff-pills" id="diff-pills">
+      <button class="diff-pill active" data-diff="standard">STANDARD (4 HP)</button>
+      <button class="diff-pill" data-diff="nightmare">NIGHTMARE (3 HP / +50% SPD)</button>
+      <button class="diff-pill" data-diff="voidcursed">VOID-CURSED (3 HP / R7)</button>
+    </div>
+    <div class="best-line" id="start-best"></div>
+  </div>
+
+  <div class="galaxy-hero">
+    <div class="hero-left">
+      <div class="galaxy-title">GRAV<b>WHIP</b></div>
+      <p class="galaxy-quote">
+        <i>"See You, Space Tether..."</i> — Drift past the abyssal swarm, coil S-Trains into <b>Rail-Bowling</b> streaks, gamble at the <b>? ? ? Mystery Box</b>, and shatter all 20 celestial seals.
       </p>
-      <div class="switch-row">
-        <div class="mode-pills" id="mode-pills">
-          <button class="mode-pill active" data-cmode="flow">TOUCHPAD / MOUSE</button>
-          <button class="mode-pill" data-cmode="keys">KEYBOARD ONLY</button>
-          <button class="mode-pill" data-cmode="hybrid">WASD + MOUSE</button>
-        </div>
-        <div class="diff-pills" id="diff-pills">
-          <button class="diff-pill active" data-diff="standard">STANDARD (4 HP)</button>
-          <button class="diff-pill" data-diff="nightmare">NIGHTMARE (3 HP / +50% SPD)</button>
-          <button class="diff-pill" data-diff="voidcursed">VOID-CURSED (3 HP / R7)</button>
-        </div>
-      </div>
-      <div class="controls-grid" id="controls-grid"></div>
-      <div class="tips-strip">
-        <div class="tip-item"><b>01 // S-TRAIN &amp; OVERCLOCK</b>Herd packs in S-curves, fire Slingshot for Rail Trains, grab <b>Skull / x2 / Nuke</b> drops &amp; clear Contracts.</div>
-        <div class="tip-item"><b>02 // [B] BOX &amp; [U] MK.II</b>Roll <b>Spiked Wheel / Samurai Chain / Rocket Pod</b> at [B], then pay <b>2500E [U]</b> to Overclock Mk.II!</div>
-        <div class="tip-item"><b>03 // 20-ROUND GAUNTLET</b>Past Round 7, <b>Void Elites, Crossfire Snipers &amp; Twin Wardens</b> unleash high-speed patterns — read laser telegraphs!</div>
-      </div>
-      <div class="btn-row" style="margin-top:6px;">
-        <button class="primary-btn" id="btn-start">LAUNCH SOLO BREACH</button>
-        <button class="secondary-btn" id="btn-open-coop" style="border-color:var(--coolant);color:var(--coolant);">2P CO-OP + VOICE LINK</button>
-      </div>
-      <div class="shortcut-foot">
-        <span><kbd>Esc</kbd>/<kbd>P</kbd> Pause &bull; <kbd>B</kbd> Box &bull; <kbd>U</kbd> Overclock &bull; <kbd>X</kbd> Scrap &bull; <kbd>V</kbd> Mic &bull; <kbd>Q</kbd> Nova &bull; <kbd>C</kbd> Rig</span>
-        <span class="best-line" id="start-best"></span>
+      <div class="btn-row" style="justify-content:flex-start;margin-top:18px;">
+        <button class="primary-btn" id="btn-start">IGNITE SOLO BREACH</button>
+        <button class="secondary-btn" id="btn-open-coop" style="border-color:rgba(45,212,191,0.5);color:var(--coolant);">2P CO-OP + VOICE</button>
       </div>
     </div>
-    <div class="hazard-strip"></div>
+
+    <div class="hangar-panel">
+      <div class="hangar-lbl"><span>01 // SELECT SPACESHIP FRAME</span><span id="ship-perk-txt" style="color:var(--gold);">BALANCED</span></div>
+      <div class="loadout-row" id="ship-pills"></div>
+      <div class="hangar-lbl" style="margin-top:4px;"><span>02 // SELECT TETHER CORE</span><span id="orb-perk-txt" style="color:#e9d5ff;">BALANCED</span></div>
+      <div class="loadout-row" id="orb-pills"></div>
+    </div>
+  </div>
+
+  <div class="galaxy-bottom">
+    <div class="controls-grid" id="controls-grid"></div>
+    <div class="galaxy-actions">
+      <div class="mode-pills" id="mode-pills">
+        <button class="mode-pill active" data-cmode="flow">TOUCHPAD / MOUSE FLOW</button>
+        <button class="mode-pill" data-cmode="keys">KEYBOARD ONLY</button>
+        <button class="mode-pill" data-cmode="hybrid">WASD + MOUSE</button>
+      </div>
+      <div class="shortcut-foot">
+        <kbd>Esc</kbd>/<kbd>P</kbd> Pause &bull; <kbd>B</kbd> Box (950E) &bull; <kbd>U</kbd> Overclock (2500E) &bull; <kbd>X</kbd> Scrap &bull; <kbd>V</kbd> Mic &bull; <kbd>Q</kbd> Nova &bull; <kbd>C</kbd> Rig
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Comic Campaign Cutscene Overlay -->
+<div class="overlay hidden" id="screen-comic">
+  <div class="comic-modal">
+    <div class="comic-head">
+      <span class="brand-crumb" id="comic-act">ACT I // BREACH LOG</span>
+      <span class="shortcut-foot" id="comic-page">PAGE 01 / 02</span>
+    </div>
+    <div class="comic-grid">
+      <div class="comic-art-panel">
+        <div class="comic-tag" id="comic-tag">SECTOR 09</div>
+        <svg id="comic-svg" viewBox="0 0 300 190" style="width:100%;height:170px;"></svg>
+        <div class="comic-bubble" id="comic-bubble"></div>
+      </div>
+      <div class="comic-text-panel">
+        <div>
+          <div class="comic-quote" id="comic-quote"></div>
+          <p class="comic-body" id="comic-body"></p>
+        </div>
+        <div class="comic-foot">
+          <label class="skip-chk"><input type="checkbox" id="chk-skip-comics" /> Always skip comics</label>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="secondary-btn" id="btn-comic-skip" style="padding:9px 16px;font-size:11px;">SKIP [S]</button>
+            <button class="primary-btn" id="btn-comic-next" style="padding:10px 20px;font-size:11px;">NEXT [SPACE]</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
 <!-- Online Co-Op P2P Lobby -->
 <div class="overlay hidden" id="screen-coop">
-  <div class="modal chamfer" style="border-color:var(--coolant);">
-    <div class="hazard-strip"></div>
-    <div class="modal-body">
-      <div class="deck-header">
-        <div>
-          <div class="serial-tag" style="color:var(--coolant);">DIRECT WEBRTC LINK // P2P AUDIO RELAY</div>
-          <div class="title" style="font-size:32px;text-shadow:3px 3px 0 #0f766e;">2P CO-OP LINK</div>
-        </div>
-        <div class="rig-badge" style="background:var(--coolant);">VOICE CHAT READY</div>
+  <div class="modal" style="border-color:rgba(45,212,191,0.4);">
+    <div class="brand-crumb" style="color:var(--coolant);margin-bottom:6px;">WEBRTC CONSTELLATION LINK // P2P VOICE</div>
+    <div class="title" style="font-size:30px;">2P CO-OP <b>ORBIT</b></div>
+    <p class="subtitle">
+      Direct browser-to-browser link + built-in <b>P2P Voice Chat</b>. Stay within 460px for a <b>Dual-Core Clothesline Laser</b>, hyper-pass orbs at <b>2.8x speed</b>, or dash through a downed ally to <b>Revive</b>.
+    </p>
+    <div class="coop-box">
+      <div style="font:700 10.5px/1 var(--f-mono);color:var(--gold);letter-spacing:0.1em;">01 // HOST A 2-PLAYER BAY</div>
+      <div class="coop-row">
+        <button class="primary-btn" id="btn-coop-host" style="padding:10px 18px;font-size:11px;">HOST ROOM</button>
+        <span class="coop-code-badge hidden" id="coop-room-code">----</span>
+        <button class="secondary-btn hidden" id="btn-coop-copy" style="padding:9px 14px;font-size:10.5px;">COPY INVITE LINK</button>
       </div>
-      <p class="subtitle">
-        Direct browser-to-browser WebRTC link + built-in <b>P2P Voice Chat</b>. Stand within 460px for a <b>Dual-Core Clothesline Laser</b>, pass orbs at <b>2.8x speed</b>, or dash through a downed ally to <b>Revive</b>.
-      </p>
-      <div class="coop-box">
-        <div style="font:700 11px/1 var(--f-mono);color:var(--amber);letter-spacing:0.1em;">01 // HOST A 2-PLAYER BAY</div>
-        <div class="coop-row">
-          <button class="primary-btn" id="btn-coop-host" style="padding:10px 18px;font-size:12px;">HOST ROOM</button>
-          <span class="coop-code-badge hidden" id="coop-room-code">----</span>
-          <button class="secondary-btn hidden" id="btn-coop-copy" style="padding:9px 12px;font-size:11px;">COPY INVITE LINK</button>
-        </div>
-        <div style="font:700 11px/1 var(--f-mono);color:var(--coolant);letter-spacing:0.1em;margin-top:14px;">02 // JOIN WITH CREW CODE</div>
-        <div class="coop-row">
-          <input class="coop-input" id="coop-join-input" placeholder="ENTER 4-CHAR CODE (E.G. K7Q2)" maxlength="12" />
-          <button class="secondary-btn" id="btn-coop-join" style="padding:10px 18px;font-size:12px;">JOIN ROOM</button>
-        </div>
-        <div class="coop-row" style="margin-top:12px;justify-content:space-between;">
-          <button class="secondary-btn mic-btn" id="btn-coop-voice" style="padding:8px 14px;font-size:11px;">[V] ENABLE VOICE CHAT MIC</button>
-          <span id="coop-voice-status" style="font:600 11px/1 var(--f-mono);color:var(--muted);">Voice Chat: Off (click to allow mic)</span>
-        </div>
-        <div class="coop-status" id="coop-status">Ready. Click HOST ROOM to generate an invite link, or paste a friend's room code.</div>
+      <div style="font:700 10.5px/1 var(--f-mono);color:var(--coolant);letter-spacing:0.1em;margin-top:14px;">02 // JOIN WITH CREW CODE</div>
+      <div class="coop-row">
+        <input class="coop-input" id="coop-join-input" placeholder="ENTER 4-CHAR CODE (E.G. K7Q2)" maxlength="12" />
+        <button class="secondary-btn" id="btn-coop-join" style="padding:10px 18px;font-size:11px;">JOIN ROOM</button>
       </div>
-      <div class="btn-row">
-        <button class="primary-btn hidden" id="btn-coop-launch">LAUNCH 2P BREACH</button>
-        <button class="secondary-btn" id="btn-coop-back">BACK TO HANGAR</button>
+      <div class="coop-row" style="margin-top:12px;justify-content:space-between;">
+        <button class="secondary-btn mic-btn" id="btn-coop-voice" style="padding:8px 14px;font-size:10.5px;">[V] ENABLE VOICE CHAT MIC</button>
+        <span id="coop-voice-status" style="font:500 11px/1 var(--f-mono);color:var(--muted);">Voice Chat: Off (click to allow mic)</span>
       </div>
+      <div class="coop-status" id="coop-status">Ready. Click HOST ROOM to generate an invite link, or paste a friend's room code.</div>
+    </div>
+    <div class="btn-row">
+      <button class="primary-btn hidden" id="btn-coop-launch">LAUNCH 2P BREACH</button>
+      <button class="secondary-btn" id="btn-coop-back">BACK TO ORBIT</button>
     </div>
   </div>
 </div>
 
-<!-- In-Game Stop / Pause Menu -->
+<!-- Pause Overlay -->
 <div class="overlay hidden" id="screen-pause">
-  <div class="modal chamfer">
-    <div class="hazard-strip"></div>
-    <div class="modal-body">
-      <div class="deck-header">
-        <div>
-          <div class="serial-tag">REACTOR INTERLOCK // STANDBY</div>
-          <div class="title" style="font-size:34px;">CORE PAUSED</div>
-        </div>
-        <div class="rig-badge">SAFE STATE</div>
+  <div class="modal">
+    <div class="brand-crumb" style="margin-bottom:6px;">STASIS LOCK // TO BE CONTINUED...</div>
+    <div class="title" style="font-size:32px;">CORE <b>PAUSED</b></div>
+    <div class="pause-stats" id="pause-stats"></div>
+    <div style="margin:12px 0 4px;">
+      <div class="mode-pills" id="pause-mode-pills">
+        <button class="mode-pill active" data-cmode="flow">TOUCHPAD / MOUSE FLOW</button>
+        <button class="mode-pill" data-cmode="keys">KEYBOARD ONLY</button>
+        <button class="mode-pill" data-cmode="hybrid">WASD + MOUSE</button>
       </div>
-      <div class="pause-stats" id="pause-stats"></div>
-      <div class="switch-row">
-        <div class="mode-pills" id="pause-mode-pills">
-          <button class="mode-pill active" data-cmode="flow">TOUCHPAD / MOUSE</button>
-          <button class="mode-pill" data-cmode="keys">KEYBOARD ONLY</button>
-          <button class="mode-pill" data-cmode="hybrid">WASD + MOUSE</button>
-        </div>
-      </div>
-      <div class="controls-grid" id="pause-controls-grid"></div>
-      <div class="btn-row">
-        <button class="primary-btn" id="btn-resume">RESUME [ESC]</button>
-        <button class="secondary-btn" id="btn-pause-restart">RESTART RUN [R]</button>
-        <button class="danger-btn" id="btn-quit">ABORT TO HANGAR</button>
-      </div>
+    </div>
+    <div class="controls-grid" id="pause-controls-grid" style="margin:12px 0;"></div>
+    <div class="btn-row">
+      <button class="primary-btn" id="btn-resume">RESUME [ESC]</button>
+      <button class="secondary-btn" id="btn-pause-restart">RESTART [R]</button>
+      <button class="danger-btn" id="btn-quit">RETURN TO ORBIT</button>
     </div>
   </div>
 </div>
 
 <!-- Upgrade Draft Screen -->
 <div class="overlay hidden" id="screen-draft">
-  <div class="modal chamfer">
-    <div class="hazard-strip"></div>
-    <div class="modal-body">
-      <div class="deck-header">
-        <div>
-          <div class="serial-tag">SALVAGE BAY // HARDWARE MUTATION</div>
-          <div class="title" style="font-size:30px;">INSTALL ANOMALY</div>
-        </div>
-        <div class="rig-badge">SELECT [1 / 2 / 3]</div>
-      </div>
-      <p class="subtitle" id="draft-sub">Round cleared. Select an anomaly upgrade [1 / 2 / 3].</p>
-      <div class="draft-grid" id="draft-grid"></div>
-    </div>
+  <div class="modal">
+    <div class="brand-crumb" style="margin-bottom:6px;">CELESTIAL ARMORY // CHOOSE MODIFICATION</div>
+    <div class="title" style="font-size:28px;">TETHER <b>ASCENSION</b></div>
+    <p class="subtitle" id="draft-sub">Round cleared. Select an anomaly upgrade [1 / 2 / 3].</p>
+    <div class="draft-grid" id="draft-grid"></div>
   </div>
 </div>
 
-<!-- Story Climax / Victory Screen (After Round 20 Omega Gauntlet) -->
+<!-- Victory Screen (After Round 20 Omega Gauntlet) -->
 <div class="overlay hidden" id="screen-victory">
-  <div class="modal chamfer" style="border-color:var(--amber);">
-    <div class="hazard-strip"></div>
-    <div class="modal-body">
-      <div class="serial-tag">SECTOR 09 // ALL 20 CONTAINMENT SEALS BROKEN</div>
-      <div class="title" style="color:var(--amber);font-size:36px;text-shadow:3px 3px 0 #7c2d12;">CONTAINMENT SHATTERED</div>
-      <p class="subtitle">
-        All 20 Containment Rounds and the Omega Apex Wardens collapsed into your wake. Obsidian Station tears open into the Abyss — Unit-09 is truly free.
-      </p>
-      <div style="margin:18px 0;font:700 18px/1.4 var(--f-mono);color:var(--amber);" id="victory-stats"></div>
-      <div class="btn-row">
-        <button class="primary-btn" id="btn-endless">ASCEND TO ENDLESS ABYSS (ROUND 21+)</button>
-        <button class="secondary-btn" id="btn-vic-menu">RETURN TO HANGAR</button>
-      </div>
+  <div class="modal" style="border-color:var(--gold);">
+    <div class="brand-crumb" style="margin-bottom:6px;">CONTAINMENT BROKEN // ALL 20 SEALS SHATTERED</div>
+    <div class="title" style="font-size:36px;">STARLIGHT <b>UNBOUND</b></div>
+    <p class="subtitle">
+      All 20 Containment Rounds and the Omega Wardens collapsed into your wake. Look after yourself, Space Cowboy.
+    </p>
+    <div style="margin:18px 0;font:700 16px/1.6 var(--f-mono);color:var(--gold);" id="victory-stats"></div>
+    <div class="btn-row">
+      <button class="primary-btn" id="btn-endless">ASCEND TO ENDLESS ABYSS (ROUND 21+)</button>
+      <button class="secondary-btn" id="btn-vic-menu">RETURN TO ORBIT</button>
     </div>
-    <div class="hazard-strip"></div>
   </div>
 </div>
 
 <!-- Game Over Screen -->
 <div class="overlay hidden" id="screen-over">
-  <div class="modal chamfer" style="border-color:var(--rose);">
-    <div class="hazard-strip danger"></div>
-    <div class="modal-body">
-      <div class="serial-tag" style="color:var(--rose);">BLACKBOX RECOVERY // CRITICAL FAILURE</div>
-      <div class="title" style="color:var(--rose);font-size:38px;text-shadow:3px 3px 0 #4c0519;">HULL BREACHED</div>
-      <p class="subtitle" id="over-summary"></p>
-      <div style="margin:18px 0;font:700 20px/1.4 var(--f-mono);color:var(--text);" id="over-stats"></div>
-      <div class="btn-row">
-        <button class="primary-btn" id="btn-retry">REBOOT CORE [R]</button>
-        <button class="secondary-btn" id="btn-over-menu">RETURN TO HANGAR</button>
-      </div>
+  <div class="modal" style="border-color:rgba(251,113,133,0.45);">
+    <div class="brand-crumb" style="color:var(--rose);margin-bottom:6px;">BLACKBOX TELEMETRY // MISSION FAILED</div>
+    <div class="title" style="color:var(--rose);font-size:36px;">SIGNAL LOST</div>
+    <p class="subtitle" id="over-summary"></p>
+    <div style="margin:16px 0;font:600 14px/1.65 var(--f-mono);color:var(--text);" id="over-stats"></div>
+    <div class="btn-row">
+      <button class="primary-btn" id="btn-retry">REBOOT CORE [R]</button>
+      <button class="secondary-btn" id="btn-over-menu">RETURN TO ORBIT</button>
     </div>
-    <div class="hazard-strip danger"></div>
   </div>
 </div>
 
@@ -1133,17 +1147,18 @@
   }
   const sfx = new SynthAudio();
 
-  // -------------------- Reactor Ember Particles & Deformable Deck Grid --------------------
-  const stars = Array.from({ length: 85 }, () => ({
+  // -------------------- Deep Galaxy Starfield, Bokeh Depth & Star-Chart Grid --------------------
+  const stars = Array.from({ length: 130 }, (_, i) => ({
     x: Math.random(), y: Math.random(),
-    z: 0.3 + Math.random() * 0.9,
-    r: 0.9 + Math.random() * 1.5,
+    z: 0.2 + Math.random() * 1.15,
+    r: i < 18 ? (2.2 + Math.random() * 2.4) : (0.7 + Math.random() * 1.3),
+    bokeh: i < 18,
     ph: Math.random() * Math.PI * 2,
-    c: Math.random() < 0.28 ? '#ff5a1f' : (Math.random() < 0.25 ? '#f5b800' : '#78716c'),
+    c: i % 5 === 0 ? '#f5d08a' : (i % 7 === 0 ? '#c084fc' : (i % 9 === 0 ? '#fb7185' : '#e9e4f5')),
   }));
   class WarpGrid {
     constructor() {
-      this.spacing = 46;
+      this.spacing = 54;
       this.cols = 0; this.rows = 0;
       this.pts = [];
       this.rebuild();
@@ -1184,7 +1199,7 @@
       }
     }
     draw(ctx) {
-      ctx.strokeStyle = 'rgba(236, 231, 220, 0.045)';
+      ctx.strokeStyle = 'rgba(245, 208, 138, 0.036)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let r = 0; r < this.rows; r++) {
@@ -1264,47 +1279,128 @@
   };
   let difficulty = localStorage.getItem('centrifuge_diff') || 'standard';
 
+  const SHIPS = {
+    vanguard:  { id: 'vanguard',  name: 'UNIT-09 // VANGUARD', sub: 'Balanced Interceptor',      hpMod: 0,  spdMul: 1.0,  odMul: 1.0,  dashCdMul: 1.0,  massMul: 1.0,  hull: '#f5efe6', accent: '#f5d08a', visor: '#fb7185' },
+    eva:       { id: 'eva',       name: 'EVA-01 // BERSERK',   sub: '+28% Nova • -1 Max HP',     hpMod: -1, spdMul: 1.08, odMul: 1.28, dashCdMul: 0.78, massMul: 0.96, hull: '#a855f7', accent: '#4ade80', visor: '#fde047' },
+    swordfish: { id: 'swordfish', name: 'SWORDFISH II',        sub: '+22% Speed Drift',          hpMod: 0,  spdMul: 1.22, odMul: 0.96, dashCdMul: 0.92, massMul: 0.95, hull: '#e11d48', accent: '#f5d08a', visor: '#38bdf8' },
+    nostromo:  { id: 'nostromo',  name: 'NOSTROMO // TITAN',   sub: '+1 Max HP • +18% Mass',     hpMod: 1,  spdMul: 0.93, odMul: 1.0,  dashCdMul: 1.08, massMul: 1.18, hull: '#cbd5e1', accent: '#f59e0b', visor: '#2dd4bf' },
+  };
+  const ORBS = {
+    solar:   { id: 'solar',   name: 'SOLAR FLYWHEEL', sub: 'Balanced Core',          rMul: 1.0,  dmgMul: 1.0,  slingMul: 1.0,  cdMul: 1.0,  col: '#f5d08a' },
+    genki:   { id: 'genki',   name: 'GENKI BOMB',     sub: '+25% Radius Spirit AoE', rMul: 1.25, dmgMul: 1.06, slingMul: 0.94, cdMul: 1.0,  col: '#38bdf8' },
+    pochita: { id: 'pochita', name: 'POCHITA SAW',    sub: '+20% Grind • Fast Hit',  rMul: 1.06, dmgMul: 1.20, slingMul: 1.0,  cdMul: 0.72, col: '#fb7185' },
+    hollow:  { id: 'hollow',  name: 'HOLLOW VIOLET',  sub: '+18% Rail Launch Speed', rMul: 0.96, dmgMul: 1.10, slingMul: 1.18, cdMul: 0.95, col: '#c084fc' },
+  };
+  let selectedShip = localStorage.getItem('centrifuge_ship') || 'vanguard';
+  let selectedOrb = localStorage.getItem('centrifuge_orb') || 'solar';
+  let skipComics = localStorage.getItem('centrifuge_skip_comics') === '1';
+
+  const COMIC_SCENES = {
+    1: [
+      { act: 'ACT I // ROUND 01', tag: 'ORBITAL BREAKOUT', bubble: '"Get in the tether, Unit-09 — or Teddy gets the 950 Essence."', quote: 'CHAIN UNSHACKLED. SWARM INCOMING.', body: 'You snapped your containment collar right above Sector 09. Herd the Swarmers in tight S-curves, reel your orb in, and fire Rail-Slingshots right back down their spine.', scene: 'breakout' },
+      { act: 'ACT I // ROUND 01', tag: 'SPACE COWBOY', bubble: '"You carry that weight... mostly on a spinning plasma ball."', quote: 'WHIP. PARRY. OVERCLOCK.', body: 'Right-Click / [E] reflects sniper bolts at 2.5x velocity. Stack Style Rank to trigger your [Q] Nova Beat Drop when the void closes in.', scene: 'slingshot' },
+    ],
+    4: [
+      { act: 'ACT II // ROUND 04', tag: 'THE MYSTERY BOX', bubble: '"A f***ing Wet Pebble? That will be 950 Essence, Mr. Wick."', quote: 'GAMBLING IN ZERO GRAVITY.', body: 'Station Vaults unlocked the ? ? ? Mystery Box. Press [B] for 950 Essence — pull trash memes like Pool Noodles ([X] to scrap), or godly Spiked Wheels, Samurai Chains & Hydra Rockets. Pay 2500E [U] to Overclock Mk.II!', scene: 'box' },
+    ],
+    6: [
+      { act: 'ACT II // ROUND 06', tag: 'CHRONO-HYDRA', bubble: '"*Teleports behind your orbit* Nothing personnel, kid."', quote: 'BLINK TYRANT DETECTED.', body: 'Chrono-Hydra drops Gravity Mines when it blinks across the galaxy. Keep your eyes on the dashed teleport rings and bat its 3-way bursts right back!', scene: 'boss' },
+    ],
+    9: [
+      { act: 'ACT III // ROUND 09', tag: 'SINGULARITY CORE', bubble: '"Domain Expansion: Black Hole — wait, why are you spinning FASTER?!"', quote: 'SOVEREIGN AWAKENS.', body: 'Gravity Wells pull your hull inward. Use the suction slingshot momentum to whip right through the Sovereign’s shield plates.', scene: 'boss' },
+    ],
+    15: [
+      { act: 'ACT IV // ROUND 15', tag: 'DOUBLE TROUBLE', bubble: '"Prepare for trouble! And make it TWIN WARDENS at once!"', quote: 'ARCHON + HYDRA IN ORBIT.', body: 'Both Wardens are jumping in simultaneously alongside Void Sentinels. Watch the perimeter radar chevrons and crack Sentinels first so their 240px shields drop.', scene: 'twin' },
+    ],
+    20: [
+      { act: 'FINALE // ROUND 20', tag: 'OMEGA CONTAINMENT', bubble: '"Witness me! Beyond Seal 20 lies the Endless Abyss!"', quote: 'ALL SEALS FAILING — FINAL STAND.', body: 'Eclipse Overlord + Chrono-Hydra + Apex Void Elites storm the deck. Read every Sniper laser sight, preserve Parries, and shatter the 20th Seal.', scene: 'omega' },
+    ],
+  };
+
+  let comicPages = [], comicIdx = 0, comicDoneCb = null;
+  function renderComicPage() {
+    const pg = comicPages[comicIdx];
+    if (!pg) return;
+    document.getElementById('comic-act').textContent = pg.act;
+    document.getElementById('comic-page').textContent = `PAGE ${String(comicIdx + 1).padStart(2, '0')} / ${String(comicPages.length).padStart(2, '0')}`;
+    document.getElementById('comic-tag').textContent = pg.tag;
+    document.getElementById('comic-bubble').textContent = pg.bubble;
+    document.getElementById('comic-quote').textContent = pg.quote;
+    document.getElementById('comic-body').textContent = pg.body;
+    document.getElementById('btn-comic-next').textContent = comicIdx === comicPages.length - 1 ? 'ENGAGE [SPACE]' : 'NEXT [SPACE]';
+
+    const svg = document.getElementById('comic-svg');
+    const scenes = {
+      breakout: `<line x1="0" y1="150" x2="300" y2="30" stroke="rgba(245,208,138,0.2)" stroke-width="1.5"/><polygon points="72,118 145,86 105,146" fill="#f5d08a" stroke="#fff" stroke-width="2.5"/><line x1="145" y1="86" x2="232" y2="52" stroke="#fb7185" stroke-width="4" stroke-dasharray="7 4"/><circle cx="232" cy="52" r="22" fill="#e11d48" stroke="#fde047" stroke-width="3"/><text x="232" y="57" text-anchor="middle" fill="#fff" font-size="12" font-family="monospace" font-weight="700">BAM!</text>`,
+      slingshot: `<ellipse cx="150" cy="95" rx="115" ry="42" fill="none" stroke="rgba(192,132,252,0.45)" stroke-width="2" stroke-dasharray="8 6"/><polygon points="64,95 96,82 88,95 96,108" fill="#f5efe6"/><path d="M96 95 Q160 35 236 86" fill="none" stroke="#f5d08a" stroke-width="3.5"/><circle cx="240" cy="88" r="18" fill="#c084fc" stroke="#fff" stroke-width="2.5"/><polygon points="210,130 228,122 222,140" fill="#fb7185"/>`,
+      box: `<rect x="104" y="64" width="92" height="62" rx="6" fill="#181228" stroke="#f5d08a" stroke-width="3"/><text x="150" y="102" text-anchor="middle" fill="#f5d08a" font-size="24" font-family="monospace" font-weight="700">? ? ?</text><circle cx="242" cy="52" r="16" fill="#94a3b8" stroke="#fff" stroke-width="2"/><text x="242" y="30" text-anchor="middle" fill="#fb7185" font-size="11" font-family="monospace" font-weight="700">-950E SCAM!</text>`,
+      boss: `<circle cx="195" cy="92" r="46" fill="#1a0d22" stroke="#fb7185" stroke-width="4"/><circle cx="195" cy="92" r="26" fill="none" stroke="#f5d08a" stroke-width="3" stroke-dasharray="18 8"/><polygon points="55,135 84,122 76,144" fill="#f5d08a"/><line x1="84" y1="122" x2="170" y2="96" stroke="#c084fc" stroke-width="3"/>`,
+      twin: `<circle cx="110" cy="78" r="34" fill="#210d1b" stroke="#fb7185" stroke-width="3.5"/><circle cx="205" cy="108" r="34" fill="#0d1e2b" stroke="#38bdf8" stroke-width="3.5"/><text x="150" y="34" text-anchor="middle" fill="#f5d08a" font-size="15" font-family="monospace" font-weight="700">2x WARDENS!</text>`,
+      omega: `<circle cx="150" cy="95" r="56" fill="#1a1008" stroke="#f5d08a" stroke-width="5"/><circle cx="150" cy="95" r="38" fill="none" stroke="#fb7185" stroke-width="3" stroke-dasharray="14 10"/><text x="150" y="99" text-anchor="middle" fill="#fff" font-size="13" font-family="monospace" font-weight="700">SEAL XX</text>`,
+    };
+    svg.innerHTML = scenes[pg.scene] || scenes.breakout;
+  }
+  function closeComic() {
+    document.getElementById('screen-comic').classList.add('hidden');
+    const cb = comicDoneCb; comicDoneCb = null;
+    if (cb) cb();
+  }
+  function nextComic() {
+    if (comicIdx < comicPages.length - 1) { comicIdx++; renderComicPage(); }
+    else closeComic();
+  }
+  function maybeShowComic(w, cb) {
+    const pages = COMIC_SCENES[w];
+    if (skipComics || net.active || !pages) { cb(); return; }
+    comicPages = pages; comicIdx = 0; comicDoneCb = cb;
+    mode = 'comic';
+    sfx.updateHum(0, false);
+    document.getElementById('chk-skip-comics').checked = skipComics;
+    renderComicPage();
+    document.getElementById('screen-comic').classList.remove('hidden');
+  }
+
   const STORY_WAVES = {
     1:  ['ROUND 01 // CONTAINMENT BREACH', 'WARDEN-AI: "Unit-09 severed its magnetic collar. Herd the Swarmers — build an S-Train!"', false],
     2:  ['ROUND 02 // SECTOR 01 CORRIDOR', 'UNIT-09: "Stack the pack in an S-curve, whip Slingshot through the whole line!"', false],
-    3:  ['ROUND 03 // ARCHON INTERCEPT', 'THE ARCHON: "I forged your chains, 09. Crawl back into the vault."', true],
-    4:  ['ROUND 04 // REACTOR MELTDOWN', 'WARDEN-AI: "Archon shattered! Mystery Box containment active — roll at your own risk."', false],
-    5:  ['ROUND 05 // BLINK FRENZY', 'UNIT-09: "Eyes sharp — Blink-Stalkers & fast flanks incoming!"', false],
+    3:  ['ROUND 03 // ARCHON INTERCEPT', 'THE ARCHON: "I forged your chains, 09. Now crawl back into the vault."', true],
+    4:  ['ROUND 04 // MYSTERY BOX UNLOCKED', 'WARDEN-AI: "950 Essence for a Wet Pebble or Pochita Chainsaws. Good luck, Space Cowboy."', false],
+    5:  ['ROUND 05 // BLINK FRENZY', 'UNIT-09: "Nothing personnel — Blink-Stalkers teleporting on your flank!"', false],
     6:  ['ROUND 06 // BLINK TYRANT', 'CHRONO-HYDRA: "You swing dead metal. I blink between your heartbeats!"', true],
-    7:  ['ROUND 07 // CROSSFIRE CORRIDOR', 'STATION CORE: "Sniper Lancers & Void Sentinels deployed. Watch every laser sight!"', false],
+    7:  ['ROUND 07 // CROSSFIRE CORRIDOR', 'STATION CORE: "Sniper Lancers & Void Sentinels deployed. Read every laser sight!"', false],
     8:  ['ROUND 08 // HIVE STAMPEDE', 'WARDEN-AI: "Bombers, Splitters & Hive Carriers — thin the herd fast!"', false],
-    9:  ['ROUND 09 // SINGULARITY CORE', 'SOVEREIGN: "All mass collapses into me. Even your rage."', true],
+    9:  ['ROUND 09 // SINGULARITY CORE', 'SOVEREIGN: "Domain Expansion: Gravity Well. Come test your momentum."', true],
     10: ['ROUND 10 // OUTER SEAL RUPTURE', 'ALERT: "Sovereign fell, yet 10 Vault Seals remain! Rare Void Elites storming deck!"', false],
     11: ['ROUND 11 // HYPER-BLINK AMBUSH', 'UNIT-09: "Revenants drain Overdrive on hit — track their blink telegraphs!"', false],
     12: ['ROUND 12 // APEX VOID WARDEN', 'ECLIPSE OVERLORD: "Let us test your eyesight in the crossfire dark, 09."', true],
     13: ['ROUND 13 // SNIPER CROSSFIRE', 'STATION CORE: "High-velocity Lancer & Turret firing lanes — parry or weave!"', false],
     14: ['ROUND 14 // TITAN STAMPEDE', 'WARDEN-AI: "Sentinel shields & Hive Carriers stacking armor — crack Sentinels first!"', false],
-    15: ['ROUND 15 // TWIN WARDEN PROTOCOL', 'ALERT: "THE ARCHON & CHRONO-HYDRA — BOTH JUMPING INTO SECTOR 09 SIMULTANEOUSLY!"', true],
+    15: ['ROUND 15 // TWIN WARDEN PROTOCOL', 'ALERT: "PREPARE FOR TROUBLE — ARCHON & CHRONO-HYDRA DEPLOYING SIMULTANEOUSLY!"', true],
     16: ['ROUND 16 // PHANTOM VELOCITY', 'UNIT-09: "Revenants + Nullifiers cutting tether speed — Whip-Dash through the tangle!"', false],
-    17: ['ROUND 17 // DEADEYE GAUNTLET', 'STATION CORE: "Precision bullet speeds at lethal velocity. One blink costs Integrity."', false],
+    17: ['ROUND 17 // DEADEYE GAUNTLET', 'STATION CORE: "1.21 Gigawatts of precision sniper bolts. One blink costs Integrity."', false],
     18: ['ROUND 18 // DUAL APEX COLLAPSE', 'ALERT: "SOVEREIGN + ECLIPSE OVERLORD — GRAVITY WELLS AND ECLIPSE RINGS CONVERGING!"', true],
     19: ['ROUND 19 // PRE-BREACH CATACLYSM', 'WARDEN-AI: "All reserve Void squads unleashed. Survive one final surge!"', false],
-    20: ['ROUND 20 // OMEGA CONTAINMENT BREACH', 'FINAL PROTOCOL: "ECLIPSE OVERLORD + CHRONO-HYDRA + APEX ELITES — SHATTER THE CORE!"', true],
+    20: ['ROUND 20 // OMEGA CONTAINMENT BREACH', 'FINAL PROTOCOL: "WITNESS ME! SHATTER THE 20TH SEAL!"', true],
   };
 
   // -------------------- Mystery Box Weapons (? ? ?) --------------------
   const BOX_COST = 950;
   const BOX_WEAPONS = [
     // ~52% Trash, Memes & Scams (weight sum = 52)
-    { id: 'pebble', name: 'WET PEBBLE', tier: 'shit', weight: 12, color: '#94a3b8', rScale: 0.62, dmgMult: 0.45, kMult: 1.15, restMult: 0.85, desc: 'Tiny sad rock. Press [X] to dump!' },
-    { id: 'balloon', name: 'SQUEAKY BALLOON', tier: 'shit', weight: 12, color: '#f472b6', rScale: 1.52, dmgMult: 0.34, kMult: 0.72, restMult: 1.25, desc: 'Goofy giant pink balloon — bounces harmlessly.' },
-    { id: 'fryingpan', name: 'BENT FRYING PAN', tier: 'shit', weight: 11, color: '#9ca3af', rScale: 1.06, dmgMult: 0.76, kMult: 0.85, restMult: 0.92, desc: '*CLANG!* Silly iron skillet with goofy BONK knockback.' },
-    { id: 'noodle', name: 'POOL NOODLE', tier: 'shit', weight: 9, color: '#a3e635', rScale: 0.96, dmgMult: 0.78, kMult: 0.50, restMult: 1.48, desc: 'Floppy over-elastic foam noodle physics.' },
-    { id: 'teddy', name: 'CURSED TEDDY BEAR', tier: 'scam', weight: 8, color: '#fb7185', rScale: 1.0, dmgMult: 1.0, kMult: 1.0, restMult: 1.0, desc: 'HAHAHA! Box steals 950 Essence & teleports!' },
+    { id: 'pebble', name: 'WET PEBBLE', tier: 'shit', weight: 12, color: '#94a3b8', rScale: 0.62, dmgMult: 0.45, kMult: 1.15, restMult: 0.85, desc: 'A f***ing Wet Pebble? Press [X] to dump, Mr. Wick!' },
+    { id: 'balloon', name: 'SQUEAKY BALLOON', tier: 'shit', weight: 12, color: '#f472b6', rScale: 1.52, dmgMult: 0.34, kMult: 0.72, restMult: 1.25, desc: '*SQUEAK!* Goofy pink balloon bounces enemies away gently.' },
+    { id: 'fryingpan', name: 'BENT FRYING PAN', tier: 'shit', weight: 11, color: '#9ca3af', rScale: 1.06, dmgMult: 0.76, kMult: 0.85, restMult: 0.92, desc: '*CLANG!* Tactical Tangled cast-iron skillet with absurd BONK!' },
+    { id: 'noodle', name: 'POOL NOODLE', tier: 'shit', weight: 9, color: '#a3e635', rScale: 0.96, dmgMult: 0.78, kMult: 0.50, restMult: 1.48, desc: 'Floppy over-elastic foam noodle physics. Worth 950E? Doubtful.' },
+    { id: 'teddy', name: 'CURSED TEDDY BEAR', tier: 'scam', weight: 8, color: '#fb7185', rScale: 1.0, dmgMult: 1.0, kMult: 1.0, restMult: 1.0, desc: '"IT\'S A TRAP!" Box steals 950 Essence & teleports!' },
     // ~27% Quirky Mid-Tier (weight sum = 27)
-    { id: 'cryo', name: 'FROSTBITE FLAIL', tier: 'mid', weight: 9, color: '#67e8f9', rScale: 1.14, dmgMult: 1.18, kMult: 1.06, restMult: 1.0, desc: 'Spinning hex crystal chills whole S-Trains by 52%.' },
-    { id: 'pyro', name: 'NAPALM CENSER', tier: 'mid', weight: 9, color: '#fb923c', rScale: 1.15, dmgMult: 1.22, kMult: 1.04, restMult: 1.02, desc: 'Blazing fireball drops scorched floor pools burning trains!' },
-    { id: 'grapple', name: 'GRAV-HARPOON', tier: 'mid', weight: 9, color: '#a78bfa', rScale: 1.10, dmgMult: 1.30, kMult: 1.15, restMult: 1.12, desc: 'Magnetic claw yanks nearby enemies into your swing!' },
+    { id: 'cryo', name: 'FROSTBITE FLAIL', tier: 'mid', weight: 9, color: '#67e8f9', rScale: 1.14, dmgMult: 1.18, kMult: 1.06, restMult: 1.0, desc: 'Sub-Zero hex crystal chills whole S-Trains by 52%.' },
+    { id: 'pyro', name: 'NAPALM CENSER', tier: 'mid', weight: 9, color: '#fb923c', rScale: 1.15, dmgMult: 1.22, kMult: 1.04, restMult: 1.02, desc: 'Everything changed when the Fire Censer burned the trains!' },
+    { id: 'grapple', name: 'GRAV-HARPOON', tier: 'mid', weight: 9, color: '#a78bfa', rScale: 1.10, dmgMult: 1.30, kMult: 1.15, restMult: 1.12, desc: '"GET OVER HERE!" Yanks nearby enemies straight into your swing!' },
     // ~21% Ultra-Unique Heavy Weapons (weight sum = 21)
-    { id: 'spikedwheel', name: 'SPIKED JUGGERNAUT WHEEL', tier: 'god', weight: 6, color: '#f97316', rScale: 1.42, dmgMult: 1.55, kMult: 1.24, restMult: 0.96, desc: 'Giant 8-spike buzzsaw wheel shreds non-stop + hurls sawblades!' },
+    { id: 'spikedwheel', name: 'SPIKED JUGGERNAUT WHEEL', tier: 'god', weight: 6, color: '#f97316', rScale: 1.42, dmgMult: 1.55, kMult: 1.24, restMult: 0.96, desc: 'ORA ORA! 8-spike buzzsaw grinds non-stop + hurls sawblades!' },
     { id: 'samurai', name: 'SAMURAI KUSARIGAMA', tier: 'god', weight: 5, color: '#f43f5e', rScale: 1.16, dmgMult: 1.62, kMult: 1.32, restMult: 1.16, desc: 'Katana on crimson chain! Slingshot unleashes Iaido Crescent Slashes!' },
-    { id: 'rpg', name: 'HYDRA ROCKET LAUNCHER', tier: 'god', weight: 5, color: '#fde047', rScale: 1.26, dmgMult: 1.45, kMult: 1.05, restMult: 1.04, desc: 'Pod fires smoking homing Rockets exploding in 215px fireballs!' },
-    { id: 'gatling', name: 'VULCAN FLAK-CANNON', tier: 'god', weight: 5, color: '#38bdf8', rScale: 1.20, dmgMult: 1.42, kMult: 1.12, restMult: 0.98, desc: 'Twin rotary barrels spray high-velocity flak bullets continuously!' },
+    { id: 'rpg', name: 'HYDRA ROCKET LAUNCHER', tier: 'god', weight: 5, color: '#fde047', rScale: 1.26, dmgMult: 1.45, kMult: 1.05, restMult: 1.04, desc: 'Michael Bay pod firing smoking homing Rockets in 215px fireballs!' },
+    { id: 'gatling', name: 'VULCAN FLAK-CANNON', tier: 'god', weight: 5, color: '#38bdf8', rScale: 1.20, dmgMult: 1.42, kMult: 1.12, restMult: 0.98, desc: 'Say hello to my little twin rotary flak barrels!' },
   ];
   const BOX_MAP = Object.fromEntries(BOX_WEAPONS.map(w => [w.id, w]));
 
@@ -1333,11 +1429,12 @@
     state.weapon = wId || null;
     if (!keepPunched || !wId) state.punched = false;
     const w = wId ? BOX_MAP[wId] : null;
+    const oCfg = ORBS[selectedOrb] || ORBS.solar;
     for (let i = 0; i < state.orbs.length; i++) {
       const o = state.orbs[i];
-      const baseR = (i === 0 ? 17 : 13) * (state.mods.has('reach') ? 1.28 : 1.0);
+      const baseR = (i === 0 ? 17 : 13) * (state.mods.has('reach') ? 1.28 : 1.0) * (i === 0 ? oCfg.rMul : 1.0);
       o.r = baseR * (w ? w.rScale : 1.0) * (state.punched ? 1.15 : 1.0);
-      o.color = w ? w.color : (i === 0 ? '#38bdf8' : '#a78bfa');
+      o.color = w ? w.color : (i === 0 ? oCfg.col : '#c084fc');
     }
     syncHUD();
   }
@@ -1466,6 +1563,7 @@
       return;
     }
     state.essence -= BOX_COST;
+    if (state.stats) state.stats.boxSpins++;
     b.spinning = true;
     b.timer = 1.45;
     b.tickAccum = 0;
@@ -1902,6 +2000,40 @@
     });
   }
 
+  function renderHangar() {
+    const sEl = document.getElementById('ship-pills');
+    const oEl = document.getElementById('orb-pills');
+    if (sEl) {
+      sEl.innerHTML = Object.values(SHIPS).map(s =>
+        `<button class="loadout-chip${s.id === selectedShip ? ' active' : ''}" data-ship="${s.id}"><div class="lc-name">${s.name}</div><div class="lc-sub">${s.sub}</div></button>`
+      ).join('');
+      sEl.querySelectorAll('[data-ship]').forEach(b => b.addEventListener('click', () => setShip(b.dataset.ship)));
+      const sc = SHIPS[selectedShip] || SHIPS.vanguard;
+      const st = document.getElementById('ship-perk-txt');
+      if (st) st.textContent = sc.sub.toUpperCase();
+    }
+    if (oEl) {
+      oEl.innerHTML = Object.values(ORBS).map(o =>
+        `<button class="loadout-chip orb-chip${o.id === selectedOrb ? ' active' : ''}" data-orb="${o.id}"><div class="lc-name">${o.name}</div><div class="lc-sub">${o.sub}</div></button>`
+      ).join('');
+      oEl.querySelectorAll('[data-orb]').forEach(b => b.addEventListener('click', () => setOrb(b.dataset.orb)));
+      const oc = ORBS[selectedOrb] || ORBS.solar;
+      const ot = document.getElementById('orb-perk-txt');
+      if (ot) ot.textContent = oc.sub.toUpperCase();
+    }
+  }
+  function setShip(id) {
+    selectedShip = SHIPS[id] ? id : 'vanguard';
+    localStorage.setItem('centrifuge_ship', selectedShip);
+    renderHangar();
+  }
+  function setOrb(id) {
+    selectedOrb = ORBS[id] ? id : 'solar';
+    localStorage.setItem('centrifuge_orb', selectedOrb);
+    if (state && state.orbs && mode === 'start') applyBoxWeaponToOrb(null, false);
+    renderHangar();
+  }
+
   const CTRL_INFO = {
     flow: {
       label: 'TRACKPAD',
@@ -1985,6 +2117,9 @@
   function resetRun() {
     const isCoop = net.active;
     const dCfg = isCoop ? DIFF_CFGS.standard : (DIFF_CFGS[difficulty] || DIFF_CFGS.standard);
+    const sCfg = SHIPS[selectedShip] || SHIPS.vanguard;
+    const oCfg = ORBS[selectedOrb] || ORBS.solar;
+    const startHp = Math.max(2, dCfg.hp + (isCoop ? 0 : sCfg.hpMod));
     state = {
       time: 0,
       hitStop: 0,
@@ -2027,9 +2162,10 @@
       decals: [],
       flakCd: 0,
       pyroCd: 0,
+      stats: { parries: 0, maxRail: 0, boxSpins: 0, killedBy: 'ANOMALY BREACH' },
       player: {
         x: isCoop ? W * 0.42 : W * 0.5, y: H * 0.5, vx: 0, vy: 0, r: 14, heading: 0,
-        hp: dCfg.hp, maxHp: dCfg.hp, shields: 0, invuln: 0, downedTimer: 0,
+        hp: startHp, maxHp: startHp, shields: 0, invuln: 0, downedTimer: 0,
         dashCd: 0, dashTimer: 0, dashVx: 0, dashVy: 0,
         pulseCd: 0,
         charge: 0,
@@ -2057,7 +2193,9 @@
       slingshotCount: 0,
       sawAngle: 0,
     };
-    state.orbs.push(makeOrb((isCoop ? W * 0.42 : W * 0.5) + 140, H * 0.5, '#ff5a1f', 1.0));
+    const primaryOrb = makeOrb((isCoop ? W * 0.42 : W * 0.5) + 140, H * 0.5, oCfg.col, sCfg.massMul);
+    primaryOrb.r = 17 * oCfg.rMul;
+    state.orbs.push(primaryOrb);
     buildWave(dCfg.startWave);
     syncHUD();
     renderModChips();
@@ -2097,12 +2235,13 @@
     state.stylePts = Math.min(100, state.stylePts + pts);
     state.combo = Math.min(8.0, +(state.combo + 0.16).toFixed(2));
     state.comboTimer = state.mods.has('magnet') ? 7.0 : 4.0;
-    const odMul = state.mods.has('hypercharge') ? 1.5 : 1.0;
+    const sCfg = SHIPS[selectedShip] || SHIPS.vanguard;
+    const odMul = (state.mods.has('hypercharge') ? 1.5 : 1.0) * sCfg.odMul;
     const prevOd = state.overdrive;
     if (state.overdriveTimer <= 0) state.overdrive = Math.min(100, state.overdrive + pts * 0.65 * odMul);
     if (prevOd < 100 && state.overdrive >= 100 && state.mods.has('timestop')) {
       state.slowMo = Math.max(state.slowMo, 1.2);
-      addCallout(state.player.x, state.player.y - 34, 'PHASE FRACTURE!', '#38bdf8', 1.2);
+      addCallout(state.player.x, state.player.y - 34, 'ZA WARUDO // FRACTURE!', '#f5d08a', 1.2);
     }
     if (label && x !== undefined) addCallout(x, y, label, col || '#fbbf24');
   }
@@ -2128,16 +2267,17 @@
     sfx.triggerBeatDrop();
     const p = fromP2 && state.p2 ? state.p2 : state.player;
     grid.impulse(p.x, p.y, 380, 620);
-    spawnParticles(p.x, p.y, '#fbbf24', 36, 480, 4.2);
-    state.vortices.push({ x: p.x, y: p.y, r: 20, maxR: 320, life: 0.35, maxLife: 0.35, color: '#fbbf24', type: 'ring' });
-    addCallout(p.x, p.y - 34, 'OVERDRIVE // BEAT DROP!', '#fbbf24', 1.45);
+    spawnParticles(p.x, p.y, '#f5d08a', 36, 480, 4.2);
+    state.vortices.push({ x: p.x, y: p.y, r: 20, maxR: 320, life: 0.35, maxLife: 0.35, color: '#f5d08a', type: 'ring' });
+    const odQuote = selectedShip === 'eva' ? 'BERSERK MODE // BEAT DROP!' : (selectedOrb === 'hollow' ? 'DOMAIN EXPANSION // NOVA!' : 'WITNESS ME // BEAT DROP!');
+    addCallout(p.x, p.y - 34, odQuote, '#f5d08a', 1.45);
     // Clear nearby enemy projectiles outward
     for (const b of state.bullets) {
       if (!b.friendly && (b.x - p.x) ** 2 + (b.y - p.y) ** 2 < 240 * 240) {
         const dx = b.x - p.x, dy = b.y - p.y;
         const l = Math.hypot(dx, dy) || 1;
         b.vx = (dx / l) * 900; b.vy = (dy / l) * 900;
-        b.friendly = true; b.color = '#fbbf24'; b.dmg = 95;
+        b.friendly = true; b.color = '#f5d08a'; b.dmg = 95;
       }
     }
   }
@@ -2214,17 +2354,18 @@
     }
     state.waveQueue = q;
     state.spawnTimer = 0.24;
-    sfx.playRoundBell();
-
-    const story = STORY_WAVES[w];
-    let tag = story ? story[0] : (w > 20 ? `ROUND ${String(w).padStart(2, '0')} // ENDLESS ABYSS` : `ROUND ${String(w).padStart(2, '0')}`);
-    let msg = story ? story[1] : (isBoss ? 'WARNING: Dual Overclocked Wardens & Apex Elites deploying!' : `Abyss escalation: Lethal projectile velocity (+${Math.round((w - 6) * 16)}% armor).`);
-    if (isFrenzy && !story) { tag = `ROUND ${String(w).padStart(2, '0')} // BLINK FRENZY`; msg = 'CHAOS MODIFIER: Blink-Stalkers & Revenants rushing at hyper-speed!'; }
-    if (isCrossfire && !story) { tag = `ROUND ${String(w).padStart(2, '0')} // SNIPER CROSSFIRE`; msg = 'PRECISION TEST: Track Lancer & Turret laser telegraphs cleanly!'; }
-    if (isStampede && !story) { tag = `ROUND ${String(w).padStart(2, '0')} // HIVE STAMPEDE`; msg = 'CHAOS MODIFIER: Massive Bomber & Hive Carrier swarm incoming!'; }
-    showComms(tag, msg, isBoss || isFrenzy || isCrossfire || isStampede || w >= 10);
-    if (net.isHost) net.sendEvent('round', { tag, msg, boss: isBoss || w >= 10 });
-    addCallout(W * 0.5, H * 0.33, w === 20 ? 'ROUND 20 // OMEGA' : (isBoss ? `ROUND ${String(w).padStart(2, '0')} // BOSS` : `ROUND ${String(w).padStart(2, '0')}`), isBoss ? '#e11d48' : (w >= 10 ? '#ff5a1f' : '#f5b800'), 1.55);
+    if (mode !== 'start') {
+      sfx.playRoundBell();
+      const story = STORY_WAVES[w];
+      let tag = story ? story[0] : (w > 20 ? `ROUND ${String(w).padStart(2, '0')} // ENDLESS ABYSS` : `ROUND ${String(w).padStart(2, '0')}`);
+      let msg = story ? story[1] : (isBoss ? 'WARNING: Dual Overclocked Wardens & Apex Elites deploying!' : `Abyss escalation: Lethal projectile velocity (+${Math.round((w - 6) * 16)}% armor).`);
+      if (isFrenzy && !story) { tag = `ROUND ${String(w).padStart(2, '0')} // BLINK FRENZY`; msg = 'CHAOS MODIFIER: Blink-Stalkers & Revenants rushing at hyper-speed!'; }
+      if (isCrossfire && !story) { tag = `ROUND ${String(w).padStart(2, '0')} // SNIPER CROSSFIRE`; msg = 'PRECISION TEST: Track Lancer & Turret laser telegraphs cleanly!'; }
+      if (isStampede && !story) { tag = `ROUND ${String(w).padStart(2, '0')} // HIVE STAMPEDE`; msg = 'CHAOS MODIFIER: Massive Bomber & Hive Carrier swarm incoming!'; }
+      showComms(tag, msg, isBoss || isFrenzy || isCrossfire || isStampede || w >= 10);
+      if (net.isHost) net.sendEvent('round', { tag, msg, boss: isBoss || w >= 10 });
+      addCallout(W * 0.5, H * 0.33, w === 20 ? 'ROUND 20 // OMEGA' : (isBoss ? `ROUND ${String(w).padStart(2, '0')} // BOSS` : `ROUND ${String(w).padStart(2, '0')}`), isBoss ? '#e11d48' : (w >= 10 ? '#ff5a1f' : '#f5b800'), 1.55);
+    }
   }
 
   function spawnEnemy(type) {
@@ -2366,6 +2507,11 @@
     if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
     keys[e.code] = true;
     sfx.unlock();
+    if (mode === 'comic') {
+      if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); nextComic(); return; }
+      if (e.key.toLowerCase() === 's' || e.code === 'Escape') { e.preventDefault(); closeComic(); return; }
+      return;
+    }
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (mode === 'playing') { pauseGame(); return; }
       if (mode === 'paused') { resumeGame(); return; }
@@ -2464,7 +2610,8 @@
     p.dashVy = (dy / len) * 1020 * odBoost;
     p.dashTimer = 0.16;
     p.invuln = Math.max(p.invuln, 0.25);
-    p.dashCd = state.mods.has('hypercharge') ? 0.50 : 0.85;
+    const sCfg = SHIPS[selectedShip] || SHIPS.vanguard;
+    p.dashCd = (state.mods.has('hypercharge') ? 0.50 : 0.85) * (actor === state.player ? sCfg.dashCdMul : 1.0);
     sfx.playDash();
     grid.impulse(p.x, p.y, 160, 260);
     spawnParticles(p.x, p.y, p === state.p2 ? '#e879f9' : '#38bdf8', 12, 220, 3);
@@ -2548,6 +2695,7 @@
     if (parried > 0) {
       sfx.playParry();
       if (net.isHost) net.sendEvent('parry');
+      if (state.stats) state.stats.parries += parried;
       state.hitStop = 0.04;
       trackBounty('parry', parried);
       addStyle(14 * parried, `PULSE PARRY x${parried}!`, p.x, p.y - 26, '#38bdf8');
@@ -2578,8 +2726,9 @@
     if (ch >= 0.45) trackBounty('sling', 1);
     const berserkMul = ((state.mods.has('berserk') && (p.hp < 3 || state.stylePts >= 58)) ? 1.45 : 1.0) * (state.mods.has('glasscannon') ? 1.3 : 1.0);
     const w = actor === state.player && state.weapon ? BOX_MAP[state.weapon] : null;
+    const oCfg = actor === state.player ? (ORBS[selectedOrb] || ORBS.solar) : ORBS.solar;
     const punch = actor === state.player && state.punched;
-    const spdScale = w && w.id === 'pebble' ? 1.15 : (w && w.id === 'balloon' ? 0.72 : 1.0);
+    const spdScale = (w && w.id === 'pebble' ? 1.15 : (w && w.id === 'balloon' ? 0.72 : 1.0)) * oCfg.slingMul;
     const power = (740 + ch * 1480) * (state.overdriveTimer > 0 ? 1.25 : 1.0) * berserkMul * spdScale * (punch ? 1.15 : 1.0);
 
     for (const orb of actorOrbs) {
@@ -2801,7 +2950,8 @@
     }
 
     const reeling = isReeling();
-    const odSpeed = (state.overdriveTimer > 0 ? 1.32 : 1.0) * (state.mods.has('glasscannon') ? 1.30 : 1.0);
+    const sCfg = SHIPS[selectedShip] || SHIPS.vanguard;
+    const odSpeed = (state.overdriveTimer > 0 ? 1.32 : 1.0) * (state.mods.has('glasscannon') ? 1.30 : 1.0) * sCfg.spdMul;
     p.invuln = Math.max(0, p.invuln - dt);
     p.dashCd = Math.max(0, p.dashCd - dt);
     p.pulseCd = Math.max(0, p.pulseCd - dt);
@@ -2855,7 +3005,16 @@
 
     for (let s = 0; s < subCount; s++) {
       // Advance player core smoothly per substep
-      if (mode === 'playing' && p.downedTimer <= 0) {
+      if (mode === 'start') {
+        const tx = W * 0.42 + Math.cos(state.time * 0.62) * 165;
+        const ty = H * 0.46 + Math.sin(state.time * 1.05) * 95;
+        const dx = tx - p.x, dy = ty - p.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        p.vx += (dx / dist) * 1450 * subDt;
+        p.vy += (dy / dist) * 1450 * subDt;
+        const damp = Math.exp(-5.0 * subDt);
+        p.vx *= damp; p.vy *= damp;
+      } else if (mode === 'playing' && p.downedTimer <= 0) {
         const moveMul = state.leechSlow * odSpeed;
         if (p.dashTimer > 0) {
           p.dashTimer = Math.max(0, p.dashTimer - subDt);
@@ -3722,10 +3881,10 @@
 
       if (p.invuln <= 0 && p.downedTimer <= 0 && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 < (e.r + p.r - 3) ** 2) {
         if (e.type === 'revenant') { state.overdrive = Math.max(0, state.overdrive - 25); addCallout(p.x, p.y - 36, 'REVENANT DRAIN!', '#f43f5e', 1.1); }
-        hurtPlayer(e.x, e.y, p);
+        hurtPlayer(e.x, e.y, p, e.name || e.type.toUpperCase());
       }
       if (p2 && p2.invuln <= 0 && p2.downedTimer <= 0 && (e.x - p2.x) ** 2 + (e.y - p2.y) ** 2 < (e.r + p2.r - 3) ** 2) {
-        hurtPlayer(e.x, e.y, p2);
+        hurtPlayer(e.x, e.y, p2, e.name || e.type.toUpperCase());
       }
 
       if (e.hp <= 0) {
@@ -3784,11 +3943,12 @@
         }
         if (hit) state.bullets.splice(i, 1);
       } else if (p.invuln <= 0 && p.downedTimer <= 0 && (b.x - p.x) ** 2 + (b.y - p.y) ** 2 < (b.r + p.r - 3) ** 2) {
+        const cause = b.color === '#e879f9' || b.color === '#f43f5e' ? 'SNIPER CROSSFIRE' : 'VOID BARRAGE';
         state.bullets.splice(i, 1);
-        hurtPlayer(b.x, b.y, p);
+        hurtPlayer(b.x, b.y, p, cause);
       } else if (p2 && p2.invuln <= 0 && p2.downedTimer <= 0 && (b.x - p2.x) ** 2 + (b.y - p2.y) ** 2 < (b.r + p2.r - 3) ** 2) {
         state.bullets.splice(i, 1);
-        hurtPlayer(b.x, b.y, p2);
+        hurtPlayer(b.x, b.y, p2, 'VOID BARRAGE');
       }
     }
 
@@ -3928,6 +4088,7 @@
     if (battedCount > 0) {
       sfx.playParry();
       if (net.isHost) net.sendEvent('parry');
+      if (state.stats) state.stats.parries += battedCount;
       trackBounty('parry', battedCount);
       if (state.mods.has('adrenaline') && orb.overcharged > 0) {
         state.parriesForHeal += battedCount;
@@ -3945,11 +4106,12 @@
     const instaMul = state.instaTimer > 0 ? 3.0 : 1.0;
     const punchMul = isP1Orb && state.punched ? 1.65 : 1.0;
     const weapDmgMul = wCfg ? wCfg.dmgMult : 1.0;
+    const oCfg = isP1Orb ? (ORBS[selectedOrb] || ORBS.solar) : ORBS.solar;
     for (let ei = state.enemies.length - 1; ei >= 0; ei--) {
       const e = state.enemies[ei];
       if (e.hitCooldown > 0) continue;
       if (segCircleHit(orb.prevX, orb.prevY, orb.x, orb.y, e.x, e.y, effR + e.r)) {
-        e.hitCooldown = wCfg && wCfg.id === 'spikedwheel' ? (state.punched ? 0.032 : 0.045) : 0.09;
+        e.hitCooldown = (wCfg && wCfg.id === 'spikedwheel' ? (state.punched ? 0.032 : 0.045) : 0.09) * oCfg.cdMul;
 
         if (e.type === 'mine') {
           e.armed = true;
@@ -3961,11 +4123,12 @@
           continue;
         }
 
-        let dmg = (19 + Math.pow(spd / 230, 1.42) * 28) * orb.mass * (odActive ? 1.45 : 1.0) * berserkMul * glassMul * instaMul * punchMul * weapDmgMul * (1 + streak * 0.08);
+        let dmg = (19 + Math.pow(spd / 230, 1.42) * 28) * orb.mass * (odActive ? 1.45 : 1.0) * berserkMul * glassMul * instaMul * punchMul * weapDmgMul * oCfg.dmgMul * (1 + streak * 0.08);
         if (e.shieldedBySentinel) dmg *= 0.55;
         if (wCfg && wCfg.id === 'spikedwheel') {
           dmg += 28 * punchMul;
           spawnParticles(e.x, e.y, '#fb923c', 6, 290, 2.5);
+          if (Math.random() < 0.09) addCallout(e.x, e.y - 22, 'ORA ORA!', '#fb923c', 0.95);
         } else if (wCfg && wCfg.id === 'fryingpan') {
           sfx.playBonk();
           if (net.isHost) net.sendEvent('bonk');
@@ -4033,6 +4196,7 @@
         } else {
           // Reverse Rail-Bowling: puncturing an S-Train on Slingshot accelerates instead of slowing!
           orb.pierceStreak = (orb.pierceStreak || 0) + 1;
+          if (state.stats && orb.pierceStreak > state.stats.maxRail) state.stats.maxRail = orb.pierceStreak;
           trackBounty('rail', orb.pierceStreak, true);
           const boost = 1.08;
           orb.vx = clamp(orb.vx * boost, -2600, 2600);
@@ -4185,8 +4349,9 @@
     }
   }
 
-  function hurtPlayer(sx, sy, target = state.player) {
+  function hurtPlayer(sx, sy, target = state.player, cause = 'VOID ANOMALY') {
     const p = target;
+    if (p === state.player && state.stats) state.stats.killedBy = cause;
     if (p.shields > 0) {
       p.shields--;
       p.invuln = 0.55;
@@ -4281,79 +4446,83 @@
       const sy = Math.cos(state.time * 47) * state.shake * 0.65;
       ctx.translate(sx, sy);
     }
-    ctx.fillStyle = state.overdriveTimer > 0 ? '#120d0a' : '#0c0d10';
+    ctx.fillStyle = state.overdriveTimer > 0 ? '#100718' : '#05040b';
     ctx.fillRect(0, 0, W, H);
 
-    // Reactor furnace warmth & brushed bulkhead ambient vignette
-    const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.5, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.68);
-    bgGrad.addColorStop(0, state.overdriveTimer > 0 ? 'rgba(245, 184, 0, 0.11)' : 'rgba(255, 90, 31, 0.065)');
-    bgGrad.addColorStop(0.5, 'rgba(30, 33, 40, 0.08)');
-    bgGrad.addColorStop(1, 'rgba(6, 7, 9, 0.45)');
+    // Deep-Galaxy Nebula Clouds & Shallow-Depth Bokeh Parallax
+    const bgGrad = ctx.createRadialGradient(W * 0.62, H * 0.44, 30, W * 0.54, H * 0.48, Math.max(W, H) * 0.72);
+    bgGrad.addColorStop(0, state.overdriveTimer > 0 ? 'rgba(245, 208, 138, 0.18)' : 'rgba(168, 85, 247, 0.13)');
+    bgGrad.addColorStop(0.38, 'rgba(251, 113, 133, 0.065)');
+    bgGrad.addColorStop(0.75, 'rgba(17, 13, 34, 0.25)');
+    bgGrad.addColorStop(1, 'rgba(5, 4, 11, 0)');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
     for (let i = 0; i < stars.length; i++) {
       const st = stars[i];
-      const sx = ((st.x * W + state.time * 9 * st.z) % W);
-      const sy = ((st.y * H + state.time * 4.5 * st.z) % H);
-      ctx.globalAlpha = 0.22 + 0.42 * Math.sin(state.time * 2.1 + st.ph);
+      const sx = ((st.x * W + state.time * 7.5 * st.z) % W);
+      const sy = ((st.y * H + state.time * 3.5 * st.z) % H);
+      const tw = 0.28 + 0.45 * Math.sin(state.time * 1.9 + st.ph);
+      if (st.bokeh) {
+        ctx.globalAlpha = tw * 0.18;
+        ctx.fillStyle = st.c;
+        ctx.beginPath(); ctx.arc(sx, sy, st.r * 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = tw;
       ctx.fillStyle = st.c;
-      ctx.fillRect(sx, sy, st.r, st.r);
+      ctx.beginPath(); ctx.arc(sx, sy, st.r * 0.6, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
 
     grid.draw(ctx);
 
-    // Persistent scorched floor blast decals from kills & detonations
+    // Persistent fading void blast echoes
     for (const dc of state.decals || []) {
       const da = clamp(dc.life / dc.maxLife, 0, 1);
       ctx.save();
       ctx.translate(dc.x, dc.y);
       ctx.rotate(dc.rot);
-      ctx.globalAlpha = da * 0.48;
-      ctx.fillStyle = dc.color;
+      ctx.globalAlpha = da * 0.34;
+      ctx.fillStyle = '#090612';
       ctx.beginPath(); ctx.ellipse(0, 0, dc.r, dc.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 90, 31, 0.16)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.arc(0, 0, dc.r * 0.58, 0, Math.PI * 1.4); ctx.stroke();
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.18)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, dc.r * 0.62, 0, Math.PI * 1.3); ctx.stroke();
       ctx.restore();
     }
 
-    // Industrial Reactor Floor Deck Plating & Turbine Centerpiece
+    // Celestial Star-Chart Tilted Orbital Ellipses
     const bp = state.beatPulse || 0;
     ctx.save();
-    ctx.strokeStyle = 'rgba(236, 231, 220, 0.05)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(W * 0.5, 22); ctx.lineTo(W * 0.5, H * 0.5 - 145);
-    ctx.moveTo(W * 0.5, H * 0.5 + 145); ctx.lineTo(W * 0.5, H - 22);
-    ctx.moveTo(22, H * 0.5); ctx.lineTo(W * 0.5 - 145, H * 0.5);
-    ctx.moveTo(W * 0.5 + 145, H * 0.5); ctx.lineTo(W - 22, H * 0.5);
-    ctx.stroke();
-
     ctx.translate(W * 0.5, H * 0.5);
-    ctx.strokeStyle = state.overdriveTimer > 0 ? `rgba(245, 184, 0, ${0.18 + bp * 0.18})` : `rgba(255, 90, 31, ${0.10 + bp * 0.12})`;
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, 0, 134 + bp * 7, 0, Math.PI * 2); ctx.stroke();
-    ctx.setLineDash([16, 12]);
-    ctx.lineDashOffset = -state.time * 22;
-    ctx.beginPath(); ctx.arc(0, 0, 220, 0, Math.PI * 2); ctx.stroke();
+    ctx.save();
+    ctx.rotate(-0.22 + state.time * 0.04);
+    ctx.strokeStyle = state.overdriveTimer > 0 ? `rgba(245, 208, 138, ${0.22 + bp * 0.16})` : `rgba(245, 208, 138, ${0.09 + bp * 0.08})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(0, 0, Math.min(W, H) * 0.36 + bp * 8, Math.min(W, H) * 0.14, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.rotate(0.42 - state.time * 0.03);
+    ctx.strokeStyle = `rgba(192, 132, 252, ${0.09 + bp * 0.09})`;
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath(); ctx.ellipse(0, 0, Math.min(W, H) * 0.27, Math.min(W, H) * 0.10, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.font = '700 11px "IBM Plex Mono", monospace';
+    ctx.restore();
+    ctx.font = '600 10px "IBM Plex Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = `rgba(236, 231, 220, ${0.15 + bp * 0.08})`;
-    ctx.fillText(`SECTOR 09 DECK // ROUND ${String(state.wave).padStart(2, '0')}`, 0, 4);
+    ctx.fillStyle = `rgba(245, 208, 138, ${0.18 + bp * 0.08})`;
+    ctx.fillText(mode === 'start' ? 'CELESTIAL BREACH // ORBIT READY' : `SECTOR 09 // SEAL ${String(state.wave).padStart(2, '0')}`, 0, 4);
     ctx.restore();
 
-    // Heavy bulkhead containment frame + corner anchor brackets
+    // Sleek cosmic perimeter hairline + gold calibration corners
     ctx.save();
-    ctx.strokeStyle = state.overdriveTimer > 0 ? `rgba(245, 184, 0, ${0.38 + bp * 0.35})` : `rgba(236, 231, 220, ${0.12 + bp * 0.14})`;
+    ctx.strokeStyle = state.overdriveTimer > 0 ? `rgba(245, 208, 138, ${0.35 + bp * 0.3})` : `rgba(245, 208, 138, ${0.10 + bp * 0.12})`;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(12, 12, W - 24, H - 24);
+    ctx.strokeStyle = state.overdriveTimer > 0 ? '#f5d08a' : 'rgba(245, 208, 138, 0.55)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(10, 10, W - 20, H - 20);
-    ctx.strokeStyle = state.overdriveTimer > 0 ? '#f5b800' : '#ff5a1f';
-    ctx.lineWidth = 3.5;
-    const cl = 32;
-    [[10, 10, 1, 1], [W - 10, 10, -1, 1], [10, H - 10, 1, -1], [W - 10, H - 10, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+    const cl = 20;
+    [[12, 12, 1, 1], [W - 12, 12, -1, 1], [12, H - 12, 1, -1], [W - 12, H - 12, -1, -1]].forEach(([cx, cy, sx, sy]) => {
       ctx.beginPath(); ctx.moveTo(cx + sx * cl, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + sy * cl); ctx.stroke();
     });
     ctx.restore();
@@ -4642,18 +4811,40 @@
         ctx.strokeRect(effR * 0.6, -4, effR * 0.9, 8);
         ctx.beginPath(); ctx.arc(0, 0, effR * 0.95, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else {
-        // Standard Tungsten Centrifuge Flywheel / Balloon / Pyro / Pebble / Grapple Core
-        ctx.fillStyle = wid === 'balloon' ? '#f472b6' : (wid === 'pyro' ? '#ea580c' : '#181a20');
-        ctx.strokeStyle = odActive || orb.overcharged > 0 ? '#f5b800' : orb.color;
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.arc(0, 0, effR, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
+        const oid = oi === 0 ? selectedOrb : 'solar';
+        const oCol = odActive || orb.overcharged > 0 ? '#fde047' : orb.color;
         if (wid === 'balloon') {
+          ctx.fillStyle = '#f472b6'; ctx.strokeStyle = oCol; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.arc(0, 0, effR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           ctx.fillStyle = 'rgba(255,255,255,0.45)';
           ctx.beginPath(); ctx.arc(-effR * 0.3, -effR * 0.3, effR * 0.25, 0, Math.PI * 2); ctx.fill();
+        } else if (!wid && oid === 'genki') {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.28)'; ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(0, 0, effR * 1.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.ellipse(0, 0, effR * 1.32, effR * 0.48, state.time * 4, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(0, 0, effR * 0.42, 0, Math.PI * 2); ctx.fill();
+        } else if (!wid && oid === 'pochita') {
+          ctx.fillStyle = '#291018'; ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let k = 0; k < 14; k++) {
+            const a = (k / 14) * Math.PI * 2;
+            const r = k % 2 === 0 ? effR + 5 : effR * 0.78;
+            ctx[k === 0 ? 'moveTo' : 'lineTo'](Math.cos(a) * r, Math.sin(a) * r);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(0, 0, effR * 0.45, 0, Math.PI * 2); ctx.fill();
+        } else if (!wid && oid === 'hollow') {
+          ctx.fillStyle = 'rgba(192, 132, 252, 0.32)'; ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 2.8;
+          ctx.beginPath(); ctx.arc(0, 0, effR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(-effR * 0.28, 0, effR * 0.36, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(effR * 0.28, 0, effR * 0.36, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, effR * 0.24, 0, Math.PI * 2); ctx.fill();
         } else {
-          ctx.strokeStyle = '#ece7dc'; ctx.lineWidth = 2.2;
+          ctx.fillStyle = wid === 'pyro' ? '#ea580c' : '#120f1e';
+          ctx.strokeStyle = oCol; ctx.lineWidth = 3.4;
+          ctx.beginPath(); ctx.arc(0, 0, effR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#f5efe6'; ctx.lineWidth = 2.1;
           for (let k = 0; k < 3; k++) {
             const a = (k / 3) * Math.PI * 2;
             ctx.beginPath();
@@ -4661,7 +4852,7 @@
             ctx.lineTo(Math.cos(a) * (effR - 2.5), Math.sin(a) * (effR - 2.5));
             ctx.stroke();
           }
-          ctx.fillStyle = odActive || orb.overcharged > 0 ? '#fde047' : '#f5b800';
+          ctx.fillStyle = oCol;
           ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.fill();
         }
       }
@@ -4717,44 +4908,71 @@
       }
     }
 
-    function drawRigShip(ship, hullCol, accentCol, visorCol, label) {
+    function drawRigShip(ship, hullCol, accentCol, visorCol, label, shipId = 'vanguard') {
       const sp = Math.hypot(ship.vx, ship.vy);
       const isFlash = ship.invuln > 0 && Math.floor(state.time * 24) % 2 === 0;
       const thrust = ship.downedTimer > 0 ? 0 : clamp(sp / 480, 0.15, 1.3);
       ctx.save();
       ctx.translate(ship.x, ship.y);
-      ctx.fillStyle = ship.downedTimer > 0 ? 'rgba(225, 29, 72, 0.20)' : (odActive ? 'rgba(245, 184, 0, 0.18)' : 'rgba(255, 90, 31, 0.14)');
-      ctx.beginPath(); ctx.arc(0, 0, ship.r * 1.85, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ship.downedTimer > 0 ? 'rgba(251, 113, 133, 0.20)' : (odActive ? 'rgba(245, 208, 138, 0.18)' : 'rgba(192, 132, 252, 0.12)');
+      ctx.beginPath(); ctx.arc(0, 0, ship.r * 1.9, 0, Math.PI * 2); ctx.fill();
+
+      // Subtle Eyes-On-Ship Overdrive Micro-Arc for P1
+      if (!label && mode === 'playing' && (state.overdrive > 5 || odActive)) {
+        const pct = odActive ? (state.overdriveTimer / 5.5) : (state.overdrive / 100);
+        ctx.strokeStyle = state.overdrive >= 100 || odActive ? 'rgba(245, 208, 138, 0.78)' : 'rgba(245, 208, 138, 0.25)';
+        ctx.lineWidth = state.overdrive >= 100 ? 2.4 : 1.5;
+        ctx.beginPath(); ctx.arc(0, 0, ship.r + 12, Math.PI * 0.65, Math.PI * 0.65 + Math.PI * 1.7 * pct); ctx.stroke();
+      }
 
       ctx.save();
       ctx.rotate(ship.heading || 0);
-      // Twin thruster flame cones
       if (thrust > 0.16) {
         const fl = 8 + thrust * 14 + Math.random() * 5;
         ctx.fillStyle = odActive ? '#fde047' : accentCol;
-        ctx.beginPath(); ctx.moveTo(-12, -8); ctx.lineTo(-12 - fl, -5.5); ctx.lineTo(-12, -3); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(-12, 8); ctx.lineTo(-12 - fl, 5.5); ctx.lineTo(-12, 3); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-12, -7); ctx.lineTo(-12 - fl, -4.5); ctx.lineTo(-12, -2); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-12, 7); ctx.lineTo(-12 - fl, 4.5); ctx.lineTo(-12, 2); ctx.closePath(); ctx.fill();
       }
-      // Side engine nacelles
-      ctx.fillStyle = '#232730';
-      ctx.strokeStyle = '#090a0d';
-      ctx.lineWidth = 1.8;
-      ctx.fillRect(-13, -12, 14, 5.5); ctx.strokeRect(-13, -12, 14, 5.5);
-      ctx.fillRect(-13, 6.5, 14, 5.5); ctx.strokeRect(-13, 6.5, 14, 5.5);
 
-      // Angled salvage chassis hull
-      ctx.fillStyle = ship.downedTimer > 0 ? '#e11d48' : (isFlash ? '#fff7ed' : (odActive ? '#fde047' : hullCol));
-      ctx.strokeStyle = '#111317';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(16, 0); ctx.lineTo(2, 9.5); ctx.lineTo(-12, 8); ctx.lineTo(-9, 0); ctx.lineTo(-12, -8); ctx.lineTo(2, -9.5);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-
-      // Hazard nose stripe & glowing visor canopy
-      ctx.fillStyle = accentCol;
-      ctx.fillRect(-4, -2.5, 12, 5);
-      ctx.fillStyle = isFlash ? '#ffffff' : visorCol;
-      ctx.fillRect(2, -3.5, 7, 7);
+      ctx.fillStyle = ship.downedTimer > 0 ? '#e11d48' : (isFlash ? '#ffffff' : (odActive ? '#fde047' : hullCol));
+      ctx.strokeStyle = '#090612';
+      ctx.lineWidth = 2;
+      if (shipId === 'eva') {
+        // EVA-01 Horned Angular Bio-Frame
+        ctx.beginPath();
+        ctx.moveTo(18, 0); ctx.lineTo(4, 11); ctx.lineTo(-13, 12); ctx.lineTo(-8, 0); ctx.lineTo(-13, -12); ctx.lineTo(4, -11);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = accentCol;
+        ctx.fillRect(-10, -11, 5, 22);
+        ctx.fillStyle = visorCol; ctx.fillRect(4, -3, 7, 6);
+      } else if (shipId === 'swordfish') {
+        // Swordfish II Razor Crimson Needle + Crescent Wing
+        ctx.beginPath();
+        ctx.moveTo(22, 0); ctx.lineTo(-3, 5); ctx.lineTo(-11, 14); ctx.lineTo(-14, 4); ctx.lineTo(-14, -4); ctx.lineTo(-11, -14); ctx.lineTo(-3, -5);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = accentCol; ctx.fillRect(-6, -2, 14, 4);
+        ctx.fillStyle = visorCol; ctx.fillRect(3, -3, 6, 6);
+      } else if (shipId === 'nostromo') {
+        // Nostromo Twin-Boom Heavy Industrial Salvager
+        ctx.fillStyle = '#242038';
+        ctx.fillRect(-13, -14, 22, 6); ctx.strokeRect(-13, -14, 22, 6);
+        ctx.fillRect(-13, 8, 22, 6); ctx.strokeRect(-13, 8, 22, 6);
+        ctx.fillStyle = ship.downedTimer > 0 ? '#e11d48' : (isFlash ? '#ffffff' : (odActive ? '#fde047' : hullCol));
+        ctx.beginPath(); ctx.moveTo(14, -6); ctx.lineTo(14, 6); ctx.lineTo(-11, 9); ctx.lineTo(-11, -9); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = accentCol; ctx.fillRect(-5, -3, 10, 6);
+        ctx.fillStyle = visorCol; ctx.fillRect(6, -3.5, 5, 7);
+      } else {
+        // Vanguard Celestial Interceptor
+        ctx.fillStyle = '#211c33';
+        ctx.fillRect(-12, -12, 13, 5); ctx.strokeRect(-12, -12, 13, 5);
+        ctx.fillRect(-12, 7, 13, 5); ctx.strokeRect(-12, 7, 13, 5);
+        ctx.fillStyle = ship.downedTimer > 0 ? '#e11d48' : (isFlash ? '#ffffff' : (odActive ? '#fde047' : hullCol));
+        ctx.beginPath();
+        ctx.moveTo(17, 0); ctx.lineTo(2, 9.5); ctx.lineTo(-12, 8); ctx.lineTo(-9, 0); ctx.lineTo(-12, -8); ctx.lineTo(2, -9.5);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = accentCol; ctx.fillRect(-4, -2.5, 11, 5);
+        ctx.fillStyle = isFlash ? '#ffffff' : visorCol; ctx.fillRect(2, -3.5, 7, 7);
+      }
       ctx.restore();
 
       if (ship.downedTimer > 0) {
@@ -4763,7 +4981,7 @@
         ctx.font = '700 10px "IBM Plex Mono", monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#fda4af';
         ctx.fillText(`REVIVE! ${ship.downedTimer.toFixed(0)}s`, 0, -34);
       } else if (ship.charge > 0.05) {
-        ctx.strokeStyle = '#f5b800'; ctx.lineWidth = 3;
+        ctx.strokeStyle = '#f5d08a'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(0, 0, ship.r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ship.charge); ctx.stroke();
       }
       if (label) {
@@ -4773,18 +4991,19 @@
       ctx.restore();
     }
 
-    // Smooth Player Core Wake + Unit-09 Rig
+    // Smooth Player Core Wake + Selected Celestial Ship Frame
+    const p1Ship = SHIPS[selectedShip] || SHIPS.vanguard;
     for (let i = 1; i < p.trail.length; i++) {
       const a = i / p.trail.length;
       ctx.beginPath();
       ctx.moveTo(p.trail[i - 1].x, p.trail[i - 1].y);
       ctx.lineTo(p.trail[i].x, p.trail[i].y);
-      ctx.strokeStyle = odActive ? `rgba(245, 184, 0, ${a * 0.36})` : `rgba(255, 90, 31, ${a * 0.28})`;
+      ctx.strokeStyle = odActive ? `rgba(245, 208, 138, ${a * 0.42})` : `rgba(192, 132, 252, ${a * 0.28})`;
       ctx.lineWidth = p.r * 1.1 * a;
       ctx.lineCap = 'round';
       ctx.stroke();
     }
-    drawRigShip(p, '#ece7dc', '#ff5a1f', '#f5b800', null);
+    drawRigShip(p, p1Ship.hull, p1Ship.accent, p1Ship.visor, null, p1Ship.id);
 
     // Online Co-Op P2 Rig, Tether & Coolant Orb
     if (state.p2 && state.p2Orb) {
@@ -4805,13 +5024,13 @@
       ctx.save();
       ctx.translate(o2.x, o2.y);
       ctx.fillStyle = 'rgba(45,212,191,0.16)'; ctx.beginPath(); ctx.arc(0, 0, o2.r * 1.7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#181a20'; ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 3.2;
+      ctx.fillStyle = '#120f1e'; ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 3.2;
       ctx.beginPath(); ctx.arc(0, 0, o2.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#99f6e4';
       ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
-      drawRigShip(p2, '#d1d5db', '#0f766e', '#2dd4bf', p2.downedTimer > 0 ? null : 'P2');
+      drawRigShip(p2, '#d1d5db', '#0f766e', '#2dd4bf', p2.downedTimer > 0 ? null : 'P2', 'vanguard');
     }
 
     // Enemies & Siphon Beams & Blink Telegraphs (fast layered glow halos)
@@ -5131,6 +5350,94 @@
     }
     ctx.globalAlpha = 1;
 
+    // Tactical Navigation Cues & Parry Proximity Eye Cues
+    if (mode === 'playing') {
+      const navP = net.isGuest && state.p2 ? state.p2 : state.player;
+      if (navP && !navP.downed) {
+        if (navP.pulseCd <= 0) {
+          let closestB = null, closestDist = 115;
+          for (const b of state.bullets) {
+            if (b.friendly || b.parried) continue;
+            const d = Math.hypot(b.x - navP.x, b.y - navP.y);
+            if (d < 115) {
+              ctx.save();
+              ctx.strokeStyle = 'rgba(245, 208, 138, 0.72)';
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([4, 3]);
+              ctx.beginPath();
+              ctx.arc(b.x, b.y, b.r + 7 + Math.sin(state.time * 14) * 2, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+              if (d < closestDist) { closestDist = d; closestB = b; }
+            }
+          }
+          if (closestB) {
+            ctx.save();
+            ctx.fillStyle = '#f5d08a';
+            ctx.font = '700 8.5px "IBM Plex Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('PARRY [E]', closestB.x, closestB.y - closestB.r - 12);
+            ctx.restore();
+          }
+        }
+
+        const drawNavCue = (tx, ty, color, label, orbitR = 70, alwaysShow = false) => {
+          const dx = tx - navP.x, dy = ty - navP.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 1) return;
+          const offScreen = tx < 24 || tx > W - 24 || ty < 68 || ty > H - 24;
+          if (!alwaysShow && !offScreen && dist < 165) return;
+          const ang = Math.atan2(dy, dx);
+          const cx = navP.x + Math.cos(ang) * orbitR;
+          const cy = navP.y + Math.sin(ang) * orbitR;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(ang);
+          ctx.fillStyle = color;
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(8, 0); ctx.lineTo(-4, -4.5); ctx.lineTo(-1.5, 0); ctx.lineTo(-4, 4.5);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
+
+          if (label && (offScreen || dist > 230)) {
+            const bx = clamp(tx, 52, W - 52);
+            const by = clamp(ty, 84, H - 30);
+            ctx.save();
+            ctx.globalAlpha = offScreen ? 0.92 : 0.72;
+            ctx.fillStyle = color;
+            ctx.font = '700 9px "IBM Plex Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(label, bx, by - (offScreen ? 0 : 18));
+            if (offScreen) {
+              ctx.translate(bx, by + 11);
+              ctx.rotate(ang);
+              ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-3, -3.5); ctx.lineTo(-3, 3.5); ctx.closePath(); ctx.fill();
+            }
+            ctx.restore();
+          }
+        };
+
+        const RARE_TYPES = new Set(['sentinel', 'revenant', 'carrier', 'nullifier']);
+        for (const e of state.enemies) {
+          if (e.isBoss || e.type === 'archon' || e.type === 'hydra' || e.type === 'sovereign' || e.type === 'overlord') {
+            drawNavCue(e.x, e.y, '#fb7185', 'WARDEN', 70, true);
+          } else if (RARE_TYPES.has(e.type)) {
+            drawNavCue(e.x, e.y, '#c084fc', 'RARE VOID', 64, false);
+          }
+        }
+        for (const pk of state.pickups || []) {
+          drawNavCue(pk.x, pk.y, pk.col, pk.label, 58, true);
+        }
+        if (state.box && !state.box.spinning && (state.essence || 0) >= BOX_COST) {
+          drawNavCue(state.box.x, state.box.y, '#f5d08a', '[B] BOX READY', 54, false);
+        }
+        if (state.p2 && state.p2.downed && !net.isGuest) {
+          drawNavCue(state.p2.x, state.p2.y, '#2dd4bf', 'REVIVE P2', 74, true);
+        }
+      }
+    }
+
     // Subtle Dark Edge Vignette for Arcade Pop
     const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.36, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
@@ -5146,19 +5453,32 @@
     const sh = p.shields || 0;
     const totalPips = p.maxHp + sh;
     const pipsEl = document.getElementById('hp-pips');
-    if (pipsEl.children.length !== totalPips) {
+    const hpSig = `${p.maxHp}:${p.hp}:${sh}:${p.hp <= 2 ? 1 : 0}`;
+    if (pipsEl.dataset.sig !== hpSig || pipsEl.children.length !== totalPips) {
+      pipsEl.dataset.sig = hpSig;
       pipsEl.innerHTML = '';
-      for (let i = 0; i < totalPips; i++) {
-        const d = document.createElement('div'); d.className = 'pip'; pipsEl.appendChild(d);
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const stepX = Math.min(17, 166 / Math.max(1, p.maxHp));
+      const bladeW = Math.max(8, stepX - 4);
+      const svgW = Math.ceil(Math.max(p.maxHp * stepX + 8, sh * 62 + 8, 56));
+      pipsEl.style.width = `${svgW}px`;
+      pipsEl.setAttribute('viewBox', `0 0 ${svgW} 44`);
+      for (let i = 0; i < p.maxHp; i++) {
+        const poly = document.createElementNS(SVG_NS, 'polygon');
+        const x = 6 + i * stepX;
+        poly.setAttribute('points', `${x.toFixed(1)},19 ${(x + bladeW).toFixed(1)},19 ${(x + bladeW - 3.2).toFixed(1)},37 ${(x - 3.2).toFixed(1)},37`);
+        poly.setAttribute('class', 'pip' + (i < p.hp ? (p.hp <= 2 ? ' crit' : ' on') : ''));
+        pipsEl.appendChild(poly);
+      }
+      for (let s = 0; s < sh; s++) {
+        const arc = document.createElementNS(SVG_NS, 'path');
+        const x0 = 5 + s * 58;
+        const x1 = x0 + 50;
+        arc.setAttribute('d', `M ${x0} 12 Q ${(x0 + x1) * 0.5} 6 ${x1} 12`);
+        arc.setAttribute('class', 'pip shield');
+        pipsEl.appendChild(arc);
       }
     }
-    [...pipsEl.children].forEach((d, idx) => {
-      if (idx < p.maxHp) {
-        d.className = 'pip' + (idx < p.hp ? (p.hp <= 2 ? ' crit' : ' on') : '');
-      } else {
-        d.className = 'pip shield';
-      }
-    });
 
     document.getElementById('hud-wave').textContent = state.endless
       ? `ROUND ${String(state.wave).padStart(2, '0')} ∞`
@@ -5220,7 +5540,8 @@
     if (buffEl.innerHTML !== nextBuffHtml) buffEl.innerHTML = nextBuffHtml;
 
     const odPct = state.overdriveTimer > 0 ? (state.overdriveTimer / 5.5) * 100 : state.overdrive;
-    document.getElementById('hud-od').style.width = `${clamp(odPct, 0, 100)}%`;
+    const odCircle = document.getElementById('hud-od');
+    if (odCircle) odCircle.style.strokeDashoffset = (106.8 * (1 - clamp(odPct, 0, 100) / 100)).toFixed(1);
     const odBtn = document.getElementById('btn-od');
     if (state.overdriveTimer > 0) {
       odBtn.textContent = `ACTIVE ${state.overdriveTimer.toFixed(1)}s`;
@@ -5265,9 +5586,11 @@
     applyMutation(id);
     document.getElementById('screen-draft').classList.add('hidden');
     state.wave++;
-    buildWave(state.wave);
-    mode = 'playing';
-    if (net.isHost) net.sendEvent('resume');
+    maybeShowComic(state.wave, () => {
+      buildWave(state.wave);
+      mode = 'playing';
+      if (net.isHost) net.sendEvent('resume');
+    });
   }
 
   function saveCareerStats(sc = state ? state.score : 0, wv = state ? state.wave : 1) {
@@ -5337,7 +5660,9 @@
     sfx.updateHum(0, false);
     mouse.down = false;
     saveCareerStats(state.score, state.wave);
-    document.getElementById('victory-stats').textContent = `FINAL SCORE: ${state.score.toLocaleString()} • BEST: ${bestScore.toLocaleString()} • KILLS: ${careerKills.toLocaleString()}`;
+    const st = state.stats || { parries: 0, maxRail: 0, boxSpins: 0 };
+    document.getElementById('victory-stats').textContent =
+      `FINAL SCORE: ${state.score.toLocaleString()} • BEST: ${bestScore.toLocaleString()} • KILLS: ${careerKills.toLocaleString()} • PARRIES: ${st.parries} • MAX RAIL: ${st.maxRail}x • BOX SPINS: ${st.boxSpins}`;
     document.getElementById('screen-victory').classList.remove('hidden');
   }
 
@@ -5409,9 +5734,11 @@
     if (state) saveCareerStats(state.score, state.wave);
     net.disconnect();
     mode = 'start';
+    document.body.classList.add('mode-menu');
     mouse.down = false;
     Object.keys(keys).forEach(k => { keys[k] = false; });
     sfx.updateHum(0, false);
+    document.getElementById('screen-comic').classList.add('hidden');
     document.getElementById('screen-pause').classList.add('hidden');
     document.getElementById('screen-over').classList.add('hidden');
     document.getElementById('screen-draft').classList.add('hidden');
@@ -5435,11 +5762,15 @@
     document.getElementById('bounty-bar').classList.add('hidden');
     document.getElementById('buff-strip').innerHTML = '';
     document.getElementById('screen-draft').classList.add('hidden');
+    document.getElementById('screen-comic').classList.add('hidden');
     const sc = isRemote && remoteScore !== null ? remoteScore : state.score;
     const wv = isRemote && remoteWave !== null ? remoteWave : state.wave;
     saveCareerStats(sc, wv);
+    const st = state.stats || { parries: 0, maxRail: 0, boxSpins: 0, killedBy: 'VOID HAZARD' };
     document.getElementById('over-summary').textContent = `Reached Round ${wv} • High Score: ${bestScore.toLocaleString()} • Best Round: ${careerBestRound}`;
-    document.getElementById('over-stats').textContent = `SCORE ${sc.toLocaleString()} • TOTAL KILLS ${careerKills.toLocaleString()}`;
+    document.getElementById('over-stats').innerHTML =
+      `SCORE ${sc.toLocaleString()} • TOTAL KILLS ${careerKills.toLocaleString()}<br/>` +
+      `<span style="color:var(--muted);font-size:12px;">PARRIES: ${st.parries} &bull; MAX RAIL: ${st.maxRail}x &bull; BOX ROLLS: ${st.boxSpins} &bull; CAUSE: <b style="color:var(--rose)">${st.killedBy}</b></span>`;
     document.getElementById('screen-over').classList.remove('hidden');
   }
 
@@ -5452,14 +5783,26 @@
     document.getElementById('screen-over').classList.add('hidden');
     document.getElementById('screen-draft').classList.add('hidden');
     document.getElementById('screen-victory').classList.add('hidden');
+    document.getElementById('screen-comic').classList.add('hidden');
     const stopBtn = document.getElementById('btn-stop');
     stopBtn.textContent = '[ESC] STOP';
     stopBtn.style.display = 'inline-block';
     resetRun();
-    mode = 'playing';
+    document.body.classList.add('mode-menu');
+    maybeShowComic(state.wave, () => {
+      document.body.classList.remove('mode-menu');
+      mode = 'playing';
+      buildWave(state.wave);
+    });
   }
 
   document.getElementById('btn-start').addEventListener('click', () => startGame(false));
+  document.getElementById('btn-comic-next').addEventListener('click', nextComic);
+  document.getElementById('btn-comic-skip').addEventListener('click', closeComic);
+  document.getElementById('chk-skip-comics').addEventListener('change', e => {
+    skipComics = !!e.target.checked;
+    localStorage.setItem('centrifuge_skip_comics', skipComics ? '1' : '0');
+  });
   document.getElementById('btn-retry').addEventListener('click', () => startGame(false));
   document.getElementById('btn-resume').addEventListener('click', resumeGame);
   document.getElementById('btn-pause-restart').addEventListener('click', () => startGame(false));
@@ -5513,6 +5856,7 @@
   }
 
   setDifficulty(difficulty);
+  renderHangar();
   renderCareerLine();
 
   // Boot loop
