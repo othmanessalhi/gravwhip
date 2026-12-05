@@ -2,16 +2,16 @@
 
 High-speed kinetic tether combat arena (`https://github.com/othmanessalhi/gravwhip`).
 
-Play solo or in **Online 2-Player Co-Op with Voice Chat (PeerJS WebRTC P2P)** as **Unit-09** breaching Obsidian Station across **Rounds 01–09 + Endless Void**: choose between **`STANDARD PROTOCOL`**, **`NIGHTMARE`**, or **`VOID-CURSED`**, kite pack-flocking swarms into tight S-curve trains, plow through them with accelerating **Rail-Bowling** streaks, gamble & Pack-a-Punch weapons at the **? ? ? Mystery Box**, fulfill **Round Contracts**, trigger **`[Q]` Overdrive Beat Drops**, and dismantle **4 Wardens** (**The Archon**, **Chrono-Hydra**, **Singularity Sovereign**, and Endless **Eclipse Overlord**).
+Play solo or in **Online 2-Player Co-Op with Voice Chat (PeerJS WebRTC P2P)** as **Unit-09** breaching Obsidian Station across **20 Escalating Campaign Rounds + Endless Abyss (`Round 21+`)**: choose between **`STANDARD (4 HP)`**, **`NIGHTMARE (3 HP)`**, or **`VOID-CURSED (3 HP / Starts Round 7)`**, kite pack-flocking swarms into tight S-curve trains, plow through them with accelerating **Rail-Bowling** streaks, gamble & Pack-a-Punch weapons at the **? ? ? Mystery Box**, fulfill **Round Contracts**, trigger **`[Q]` Overdrive Beat Drops**, and survive **Twin Wardens** and **Crossfire Sniper Gauntlets** through Round 20.
 
 ## Signature Mechanics
 
 1. **S-Train Cohesion & Reverse Rail-Bowling:**
    - Swarmers, Splitters, and Bombers flock together into tight packs as you weave S-curves.
    - Fire a **Rail-Slingshot** straight back through your piled train: every enemy punctured in one launch boosts orb speed by **+8%**, expands hit radius, and pays out escalating **RAIL TRAIN** Essence bonuses.
-2. **Difficulty Protocols, Chaos Rounds & Rare Void Elites:**
-   - **`STANDARD PROTOCOL` / `NIGHTMARE` (`+45%` speed & larger swarms) / `VOID-CURSED` (`3 HP`, starts at Round 5 pace with `1.6x` score/Essence).**
-   - Surviving past **Round 06** and **Containment Shattered (Round 10+)** unlocks **4 Rare Void Elites** — **`Sentinel`** (240px damage-halving shield aura), **`Revenant`** (fast Nova-draining phantom blinker), **`Carrier`** (hive mothership spawning Void drones), and **`Nullifier`** (amber tether beam suppressing Slingshot reels) — culminating in **`Eclipse Overlord`** at Round 12+.
+2. **20-Round Escalation, Sniper Crossfires, Twin Wardens & Rare Void Elites:**
+   - **`STANDARD` (`4 HP`) / `NIGHTMARE` (`3 HP`, `+50%` speed & larger swarms) / `VOID-CURSED` (`3 HP`, starts at Round 7 with `1.7x` score/Essence).**
+   - Surviving past **Round 06** unlocks **4 Rare Void Elites** — **`Sentinel`** (240px damage-halving shield aura), **`Revenant`** (fast Nova-draining phantom blinker), **`Carrier`** (hive mothership spawning Void drones), and **`Nullifier`** (amber tether beam suppressing Slingshot reels) — plus high-velocity **Sniper Crossfire** waves (`R7, R13, R17`), **`Eclipse Overlord`** (`R12`), **Twin Wardens** (`R15, R18`), and the **Round 20 Omega Containment Breach** climax.
 3. **The `? ? ?` Mystery Box (`[B]` Spin `950`E · `[U]` Pack-a-Punch `2500`E · `[X]` Scrap):**
    - **~52% Trash, Memes & Scams:** `WET PEBBLE`, `SQUEAKY BALLOON`, `BENT FRYING PAN` (*BONK!*), `POOL NOODLE`, and the `CURSED TEDDY BEAR` (steals `950` Essence and teleports the Box). Press **`[X]`** anytime to dump a meme roll back to Standard Orb.
    - **~27% Quirky Mid-Tier:** `FROSTBITE FLAIL` (`52%` chill slow), `NAPALM CENSER` (burning floor fire pools), `GRAV-HARPOON` (pulls nearby enemies into your swing).

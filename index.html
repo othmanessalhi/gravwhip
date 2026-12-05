@@ -531,7 +531,7 @@
         <div class="rig-badge">UNIT-09 // MK.IV TETHER RIG</div>
       </div>
       <p class="subtitle">
-        Herd pack-flocking swarms into S-curves, plow supersonic <b>Rail-Bowling</b> streaks, gamble at the <b>? ? ? Mystery Box</b>, Overclock weapons via <b>[U] Pack-a-Punch</b>, and outlast Void Elites past Round 9.
+        Herd pack-flocking swarms into S-curves, plow supersonic <b>Rail-Bowling</b> streaks, gamble at the <b>? ? ? Mystery Box</b>, Overclock weapons via <b>[U] Pack-a-Punch</b>, and survive <b>20 escalating Breach Rounds</b>.
       </p>
       <div class="switch-row">
         <div class="mode-pills" id="mode-pills">
@@ -540,16 +540,16 @@
           <button class="mode-pill" data-cmode="hybrid">WASD + MOUSE</button>
         </div>
         <div class="diff-pills" id="diff-pills">
-          <button class="diff-pill active" data-diff="standard">STANDARD</button>
-          <button class="diff-pill" data-diff="nightmare">NIGHTMARE (+45% SPD)</button>
-          <button class="diff-pill" data-diff="voidcursed">VOID-CURSED (3 HP / R5)</button>
+          <button class="diff-pill active" data-diff="standard">STANDARD (4 HP)</button>
+          <button class="diff-pill" data-diff="nightmare">NIGHTMARE (3 HP / +50% SPD)</button>
+          <button class="diff-pill" data-diff="voidcursed">VOID-CURSED (3 HP / R7)</button>
         </div>
       </div>
       <div class="controls-grid" id="controls-grid"></div>
       <div class="tips-strip">
         <div class="tip-item"><b>01 // S-TRAIN &amp; OVERCLOCK</b>Herd packs in S-curves, fire Slingshot for Rail Trains, grab <b>Skull / x2 / Nuke</b> drops &amp; clear Contracts.</div>
         <div class="tip-item"><b>02 // [B] BOX &amp; [U] MK.II</b>Roll <b>Spiked Wheel / Samurai Chain / Rocket Pod</b> at [B], then pay <b>2500E [U]</b> to Overclock Mk.II!</div>
-        <div class="tip-item"><b>03 // VOID ELITES (R10+)</b><b>Sentinels, Hive Carriers, Revenants &amp; Nullifiers</b> lock you down — sustain via Parries &amp; Void perks.</div>
+        <div class="tip-item"><b>03 // 20-ROUND GAUNTLET</b>Past Round 7, <b>Void Elites, Crossfire Snipers &amp; Twin Wardens</b> unleash high-speed patterns — read laser telegraphs!</div>
       </div>
       <div class="btn-row" style="margin-top:6px;">
         <button class="primary-btn" id="btn-start">LAUNCH SOLO BREACH</button>
@@ -653,19 +653,19 @@
   </div>
 </div>
 
-<!-- Story Climax / Victory Screen (After Round 9 Sovereign) -->
+<!-- Story Climax / Victory Screen (After Round 20 Omega Gauntlet) -->
 <div class="overlay hidden" id="screen-victory">
   <div class="modal chamfer" style="border-color:var(--amber);">
     <div class="hazard-strip"></div>
     <div class="modal-body">
-      <div class="serial-tag">SECTOR 09 // SEAL BROKEN</div>
+      <div class="serial-tag">SECTOR 09 // ALL 20 CONTAINMENT SEALS BROKEN</div>
       <div class="title" style="color:var(--amber);font-size:36px;text-shadow:3px 3px 0 #7c2d12;">CONTAINMENT SHATTERED</div>
       <p class="subtitle">
-        The Singularity Sovereign collapsed into your wake. Obsidian Station tears open to deep void — Unit-09 is off the leash.
+        All 20 Containment Rounds and the Omega Apex Wardens collapsed into your wake. Obsidian Station tears open into the Abyss — Unit-09 is truly free.
       </p>
       <div style="margin:18px 0;font:700 18px/1.4 var(--f-mono);color:var(--amber);" id="victory-stats"></div>
       <div class="btn-row">
-        <button class="primary-btn" id="btn-endless">ASCEND TO ENDLESS VOID (ROUND 10+)</button>
+        <button class="primary-btn" id="btn-endless">ASCEND TO ENDLESS ABYSS (ROUND 21+)</button>
         <button class="secondary-btn" id="btn-vic-menu">RETURN TO HANGAR</button>
       </div>
     </div>
@@ -1258,22 +1258,33 @@
   ];
 
   const DIFF_CFGS = {
-    standard: { label: 'STANDARD', hp: 5, spd: 1.05, swm: 1.08, ess: 1.0, startWave: 1 },
-    nightmare: { label: 'NIGHTMARE', hp: 4, spd: 1.42, swm: 1.38, ess: 1.35, startWave: 1 },
-    voidcursed: { label: 'VOID-CURSED', hp: 3, spd: 1.52, swm: 1.50, ess: 1.65, startWave: 5 },
+    standard: { label: 'STANDARD', hp: 4, spd: 1.12, swm: 1.16, ess: 1.0, startWave: 1 },
+    nightmare: { label: 'NIGHTMARE', hp: 3, spd: 1.50, swm: 1.45, ess: 1.35, startWave: 1 },
+    voidcursed: { label: 'VOID-CURSED', hp: 3, spd: 1.65, swm: 1.60, ess: 1.70, startWave: 7 },
   };
   let difficulty = localStorage.getItem('centrifuge_diff') || 'standard';
 
   const STORY_WAVES = {
-    1: ['ROUND 01 // CONTAINMENT BREACH', 'WARDEN-AI: "Unit-09 severed its magnetic collar. Herd the Swarmers — build an S-Train!"', false],
-    2: ['ROUND 02 // SECTOR 01 CORRIDOR', 'UNIT-09: "Stack the pack in an S-curve, whip Slingshot through the whole line!"', false],
-    3: ['ROUND 03 // ARCHON INTERCEPT', 'THE ARCHON: "I forged your chains, 09. Crawl back into the vault."', true],
-    4: ['ROUND 04 // REACTOR MELTDOWN', 'WARDEN-AI: "Archon shattered! Mystery Box containment active — roll at your own risk."', false],
-    5: ['ROUND 05 // CONDUIT RUNAWAY', 'UNIT-09: "950 Essence for junk or glory... or whip the chain faster than light."', false],
-    6: ['ROUND 06 // BLINK TYRANT', 'CHRONO-HYDRA: "You swing dead metal. I blink between your heartbeats!"', true],
-    7: ['ROUND 07 // EVENT HORIZON ASCENT', 'STATION CORE: "Outer containment collapsing. Sovereign protocol awakening."', false],
-    8: ['ROUND 08 // FINAL PURGE ORDER', 'WARDEN-AI: "All remaining Stalker & Aegis squads — terminate Unit-09!"', false],
-    9: ['ROUND 09 // SINGULARITY CORE', 'SOVEREIGN: "All mass collapses into me. Even your rage."', true],
+    1:  ['ROUND 01 // CONTAINMENT BREACH', 'WARDEN-AI: "Unit-09 severed its magnetic collar. Herd the Swarmers — build an S-Train!"', false],
+    2:  ['ROUND 02 // SECTOR 01 CORRIDOR', 'UNIT-09: "Stack the pack in an S-curve, whip Slingshot through the whole line!"', false],
+    3:  ['ROUND 03 // ARCHON INTERCEPT', 'THE ARCHON: "I forged your chains, 09. Crawl back into the vault."', true],
+    4:  ['ROUND 04 // REACTOR MELTDOWN', 'WARDEN-AI: "Archon shattered! Mystery Box containment active — roll at your own risk."', false],
+    5:  ['ROUND 05 // BLINK FRENZY', 'UNIT-09: "Eyes sharp — Blink-Stalkers & fast flanks incoming!"', false],
+    6:  ['ROUND 06 // BLINK TYRANT', 'CHRONO-HYDRA: "You swing dead metal. I blink between your heartbeats!"', true],
+    7:  ['ROUND 07 // CROSSFIRE CORRIDOR', 'STATION CORE: "Sniper Lancers & Void Sentinels deployed. Watch every laser sight!"', false],
+    8:  ['ROUND 08 // HIVE STAMPEDE', 'WARDEN-AI: "Bombers, Splitters & Hive Carriers — thin the herd fast!"', false],
+    9:  ['ROUND 09 // SINGULARITY CORE', 'SOVEREIGN: "All mass collapses into me. Even your rage."', true],
+    10: ['ROUND 10 // OUTER SEAL RUPTURE', 'ALERT: "Sovereign fell, yet 10 Vault Seals remain! Rare Void Elites storming deck!"', false],
+    11: ['ROUND 11 // HYPER-BLINK AMBUSH', 'UNIT-09: "Revenants drain Overdrive on hit — track their blink telegraphs!"', false],
+    12: ['ROUND 12 // APEX VOID WARDEN', 'ECLIPSE OVERLORD: "Let us test your eyesight in the crossfire dark, 09."', true],
+    13: ['ROUND 13 // SNIPER CROSSFIRE', 'STATION CORE: "High-velocity Lancer & Turret firing lanes — parry or weave!"', false],
+    14: ['ROUND 14 // TITAN STAMPEDE', 'WARDEN-AI: "Sentinel shields & Hive Carriers stacking armor — crack Sentinels first!"', false],
+    15: ['ROUND 15 // TWIN WARDEN PROTOCOL', 'ALERT: "THE ARCHON & CHRONO-HYDRA — BOTH JUMPING INTO SECTOR 09 SIMULTANEOUSLY!"', true],
+    16: ['ROUND 16 // PHANTOM VELOCITY', 'UNIT-09: "Revenants + Nullifiers cutting tether speed — Whip-Dash through the tangle!"', false],
+    17: ['ROUND 17 // DEADEYE GAUNTLET', 'STATION CORE: "Precision bullet speeds at lethal velocity. One blink costs Integrity."', false],
+    18: ['ROUND 18 // DUAL APEX COLLAPSE', 'ALERT: "SOVEREIGN + ECLIPSE OVERLORD — GRAVITY WELLS AND ECLIPSE RINGS CONVERGING!"', true],
+    19: ['ROUND 19 // PRE-BREACH CATACLYSM', 'WARDEN-AI: "All reserve Void squads unleashed. Survive one final surge!"', false],
+    20: ['ROUND 20 // OMEGA CONTAINMENT BREACH', 'FINAL PROTOCOL: "ECLIPSE OVERLORD + CHRONO-HYDRA + APEX ELITES — SHATTER THE CORE!"', true],
   };
 
   // -------------------- Mystery Box Weapons (? ? ?) --------------------
@@ -2118,70 +2129,89 @@
     }
   }
 
-  // -------------------- Round Builder & Escalating Void Swarm Pacing --------------------
+  // -------------------- Round Builder & Escalating 20-Round Void Pacing --------------------
   function buildWave(w) {
     const q = [];
     const coopMul = net.active ? 1.35 : 1.0;
     const dCfg = net.active ? DIFF_CFGS.standard : (DIFF_CFGS[difficulty] || DIFF_CFGS.standard);
-    const count = Math.round((12 + Math.floor(w * 4.6)) * coopMul * dCfg.swm);
-    const isBoss = (w % 3 === 0);
+    const count = Math.round((13 + Math.floor(w * 4.9)) * coopMul * dCfg.swm);
+    const isBoss = (w % 3 === 0 || w === 20);
     state.secondWindUsed = false;
     state.bounty = rollBounty(w);
 
-    if (isBoss) {
+    if (w === 20) {
+      q.push('overlord', 'hydra', 'sentinel', 'revenant');
+      sfx.triggerBeatDrop();
+      state.beatPulse = 1.0;
+    } else if (w === 18) {
+      q.push('sovereign', 'overlord');
+      sfx.triggerBeatDrop();
+      state.beatPulse = 1.0;
+    } else if (w === 15) {
+      q.push('archon', 'hydra');
+      sfx.triggerBeatDrop();
+      state.beatPulse = 1.0;
+    } else if (isBoss) {
       const cycle = ((w / 3 - 1) % (w >= 12 ? 4 : 3));
       q.push(cycle === 0 ? 'archon' : cycle === 1 ? 'hydra' : cycle === 2 ? 'sovereign' : 'overlord');
+      if (w >= 24) q.push(w % 6 === 0 ? 'sovereign' : 'hydra');
       sfx.triggerBeatDrop();
       state.beatPulse = 1.0;
     }
 
-    const isFrenzy = w === 5 || (w >= 11 && w % 4 === 1);
-    const isStampede = w === 8 || (w >= 14 && w % 4 === 2);
+    const isFrenzy = w === 5 || w === 11 || w === 16 || (w >= 21 && w % 4 === 1);
+    const isCrossfire = w === 7 || w === 13 || w === 17 || (w >= 21 && w % 4 === 3);
+    const isStampede = w === 8 || w === 14 || w === 19 || (w >= 22 && w % 4 === 2);
 
     for (let i = 0; i < count; i++) {
       const r = Math.random();
-      // Rare Void Elites: uncommon in R7-9 (8%), frequent past R9 (26%+)
-      const rareChance = w >= 10 ? Math.min(0.36, 0.22 + (w - 10) * 0.025) : (w >= 7 ? 0.08 : 0);
+      const rareChance = w >= 10 ? Math.min(0.42, 0.24 + (w - 10) * 0.022) : (w >= 7 ? 0.14 : (w === 6 ? 0.07 : 0));
       if (r < rareChance) {
         const rr = Math.random();
-        if (rr < 0.28) q.push('sentinel');
+        if (rr < 0.27) q.push('sentinel');
         else if (rr < 0.56) q.push('revenant');
         else if (rr < 0.80) q.push('carrier');
         else q.push('nullifier');
       } else if (isFrenzy) {
-        if (r < 0.36) q.push('stalker');
-        else if (r < 0.54) q.push('lancer');
+        if (r < 0.40) q.push('stalker');
+        else if (r < 0.58) q.push('lancer');
+        else q.push('swarmer');
+      } else if (isCrossfire) {
+        if (r < 0.40) q.push('lancer');
+        else if (r < 0.62) q.push('turret');
+        else if (r < 0.78) q.push('stalker');
         else q.push('swarmer');
       } else if (isStampede) {
         if (r < 0.26) q.push('splitter');
-        else if (r < 0.45) q.push('bomber');
-        else if (r < 0.56 && w >= 8) q.push('carrier');
+        else if (r < 0.46) q.push('bomber');
+        else if (r < 0.60 && w >= 8) q.push('carrier');
         else q.push('swarmer');
       } else {
         if (w >= 8 && r < rareChance + 0.09) q.push('pulsar');
-        else if (w >= 7 && r < rareChance + 0.18) q.push('turret');
-        else if (w >= 5 && r < rareChance + 0.28) q.push('bomber');
-        else if (w >= 4 && r < rareChance + 0.39) q.push('splitter');
-        else if (w >= 4 && r < rareChance + 0.48) q.push('stalker');
-        else if (w >= 3 && r < rareChance + 0.57) q.push('leech');
-        else if (w >= 2 && r < rareChance + 0.67) q.push('lancer');
-        else if (w >= 2 && r < rareChance + 0.74) q.push('aegis');
-        else if (w >= 2 && r < rareChance + 0.79) q.push('mine');
+        else if (w >= 6 && r < rareChance + 0.19) q.push('turret');
+        else if (w >= 5 && r < rareChance + 0.29) q.push('bomber');
+        else if (w >= 4 && r < rareChance + 0.40) q.push('splitter');
+        else if (w >= 4 && r < rareChance + 0.50) q.push('stalker');
+        else if (w >= 3 && r < rareChance + 0.59) q.push('leech');
+        else if (w >= 2 && r < rareChance + 0.70) q.push('lancer');
+        else if (w >= 2 && r < rareChance + 0.76) q.push('aegis');
+        else if (w >= 2 && r < rareChance + 0.81) q.push('mine');
         else q.push('swarmer');
       }
     }
     state.waveQueue = q;
-    state.spawnTimer = 0.28;
+    state.spawnTimer = 0.24;
     sfx.playRoundBell();
 
     const story = STORY_WAVES[w];
-    let tag = story ? story[0] : (w > 9 ? `ROUND ${String(w).padStart(2, '0')} // ENDLESS VOID` : `ROUND ${String(w).padStart(2, '0')}`);
-    let msg = story ? story[1] : (isBoss ? 'WARNING: Overclocked Void Warden & Rare Apex Elites deploying!' : `Void escalation: Rare Elites active (+${Math.round((w - 9) * 28)}% armor).`);
-    if (isFrenzy) { tag = `ROUND ${String(w).padStart(2, '0')} // BLINK FRENZY`; msg = 'CHAOS MODIFIER: Blink-Stalkers & swarmers rushing at hyper-speed!'; }
-    if (isStampede) { tag = `ROUND ${String(w).padStart(2, '0')} // HIVE STAMPEDE`; msg = 'CHAOS MODIFIER: Massive Bomber & Hive Carrier swarm incoming!'; }
-    showComms(tag, msg, isBoss || isFrenzy || isStampede || w >= 10);
+    let tag = story ? story[0] : (w > 20 ? `ROUND ${String(w).padStart(2, '0')} // ENDLESS ABYSS` : `ROUND ${String(w).padStart(2, '0')}`);
+    let msg = story ? story[1] : (isBoss ? 'WARNING: Dual Overclocked Wardens & Apex Elites deploying!' : `Abyss escalation: Lethal projectile velocity (+${Math.round((w - 6) * 16)}% armor).`);
+    if (isFrenzy && !story) { tag = `ROUND ${String(w).padStart(2, '0')} // BLINK FRENZY`; msg = 'CHAOS MODIFIER: Blink-Stalkers & Revenants rushing at hyper-speed!'; }
+    if (isCrossfire && !story) { tag = `ROUND ${String(w).padStart(2, '0')} // SNIPER CROSSFIRE`; msg = 'PRECISION TEST: Track Lancer & Turret laser telegraphs cleanly!'; }
+    if (isStampede && !story) { tag = `ROUND ${String(w).padStart(2, '0')} // HIVE STAMPEDE`; msg = 'CHAOS MODIFIER: Massive Bomber & Hive Carrier swarm incoming!'; }
+    showComms(tag, msg, isBoss || isFrenzy || isCrossfire || isStampede || w >= 10);
     if (net.isHost) net.sendEvent('round', { tag, msg, boss: isBoss || w >= 10 });
-    addCallout(W * 0.5, H * 0.33, isBoss ? `ROUND ${String(w).padStart(2, '0')} // BOSS` : `ROUND ${String(w).padStart(2, '0')}`, isBoss ? '#fb7185' : (w >= 10 ? '#c084fc' : '#fde047'), 1.55);
+    addCallout(W * 0.5, H * 0.33, w === 20 ? 'ROUND 20 // OMEGA' : (isBoss ? `ROUND ${String(w).padStart(2, '0')} // BOSS` : `ROUND ${String(w).padStart(2, '0')}`), isBoss ? '#e11d48' : (w >= 10 ? '#ff5a1f' : '#f5b800'), 1.55);
   }
 
   function spawnEnemy(type) {
@@ -2193,8 +2223,8 @@
     else if (edge === 2) { x = Math.random() * W; y = H + pad; }
     else { x = -pad; y = Math.random() * H; }
 
-    const voidScale = state.wave > 9 ? Math.pow(1.22, state.wave - 9) : 1.0;
-    const hpBoost = (1 + (state.wave - 1) * 0.24) * voidScale;
+    const voidScale = state.wave > 6 ? Math.pow(1.15, state.wave - 6) : 1.0;
+    const hpBoost = (1 + (state.wave - 1) * 0.28) * voidScale;
     if (type === 'swarmer') {
       state.enemies.push({
         type, x, y, vx: 0, vy: 0, r: 14, hp: 40 * hpBoost, maxHp: 40 * hpBoost,
@@ -3175,15 +3205,18 @@
       return;
     }
 
-    // Round spawning or Round Clear -> Victory (Round 9) / Mutation Draft
+    // Round spawning or Round Clear -> Victory (Round 20) / Mutation Draft
     if (state.waveQueue.length > 0) {
       state.spawnTimer -= dt;
       if (state.spawnTimer <= 0) {
         spawnEnemy(state.waveQueue.shift());
-        state.spawnTimer = Math.max(0.22, 0.78 - state.wave * 0.05);
+        if (state.wave >= 8 && state.waveQueue.length > 0 && state.enemies.length < 44) {
+          spawnEnemy(state.waveQueue.shift());
+        }
+        state.spawnTimer = Math.max(0.14, 0.68 - state.wave * 0.032);
       }
     } else if (state.enemies.length === 0) {
-      if (state.wave === 9 && !state.endless) {
+      if (state.wave === 20 && !state.endless) {
         openVictory();
       } else {
         openDraft();
@@ -3195,7 +3228,8 @@
     state.leechSlow = 1.0;
     state.orbSlow = 1.0;
     const dCfg = net.active ? DIFF_CFGS.standard : (DIFF_CFGS[difficulty] || DIFF_CFGS.standard);
-    const enemySpdBoost = dCfg.spd * (1 + Math.min(0.65, Math.max(0, state.wave - 4) * 0.045));
+    const enemySpdBoost = dCfg.spd * (1 + Math.min(1.15, Math.max(0, state.wave - 2) * 0.055));
+    const bulletSpdMul = (net.active ? 1.0 : (dCfg.spd > 1.3 ? 1.18 : 1.0)) * (1 + Math.min(0.68, Math.max(0, state.wave - 1) * 0.036));
     const sentinels = state.enemies.filter(s => s.type === 'sentinel' && s.stun <= 0);
     let activeBoss = null;
 
@@ -3248,18 +3282,18 @@
       if (e.type === 'swarmer') {
         if (e.stun <= 0) {
           e.lungeCd -= dt;
-          if (e.lungeCd <= 0 && dist < 245) {
+          if (e.lungeCd <= 0 && dist < 265) {
             // Sudden predictive flank lunge
-            e.vx = nx * 590 + tgtP.vx * 0.30;
-            e.vy = ny * 590 + tgtP.vy * 0.30;
-            e.lungeCd = 2.6 + Math.random() * 1.2;
+            e.vx = nx * 650 + tgtP.vx * 0.34;
+            e.vy = ny * 650 + tgtP.vy * 0.34;
+            e.lungeCd = 2.1 + Math.random() * 1.0;
           } else {
             // CoD-style trail + subtle flank curve so weaving S-curves piles them tight!
-            const sp = 225 + state.wave * 11;
+            const sp = 245 + state.wave * 11;
             const curve = dist > 155 ? 0.24 * e.flank : 0.06;
             const tx = (nx - ny * curve) * sp + trainFx, ty = (ny + nx * curve) * sp + trainFy;
-            e.vx += (tx - e.vx) * 3.8 * dt;
-            e.vy += (ty - e.vy) * 3.8 * dt;
+            e.vx += (tx - e.vx) * 4.0 * dt;
+            e.vy += (ty - e.vy) * 4.0 * dt;
           }
         }
         e.angle = Math.atan2(e.vy, e.vx);
@@ -3267,23 +3301,24 @@
         if (e.stun <= 0) {
           // Actively kites away from player & dodges incoming fast orb
           let move = dist > 330 ? 1.0 : (dist < 225 ? -1.15 : 0.0);
-          let strafe = 135 * e.strafeDir;
+          let strafe = 155 * e.strafeDir;
           if (state.orbs[0]) {
             const odx = e.x - state.orbs[0].x, ody = e.y - state.orbs[0].y;
             if (odx * odx + ody * ody < 140 * 140) { move -= 0.8; strafe *= 1.8; }
           }
-          e.vx += ((nx * 165 * move - ny * strafe) - e.vx) * 3.4 * dt;
-          e.vy += ((ny * 165 * move + nx * strafe) - e.vy) * 3.4 * dt;
+          e.vx += ((nx * 180 * move - ny * strafe) - e.vx) * 3.6 * dt;
+          e.vy += ((ny * 180 * move + nx * strafe) - e.vy) * 3.6 * dt;
           e.aimTimer -= dt;
           if (e.aimTimer <= 0) {
-            e.aimTimer = Math.max(1.35, 1.95 - state.wave * 0.05);
-            const leadX = p.x + p.vx * 0.32 - e.x, leadY = p.y + p.vy * 0.32 - e.y;
+            e.aimTimer = Math.max(0.95, 1.75 - state.wave * 0.045);
+            const leadX = p.x + p.vx * 0.34 - e.x, leadY = p.y + p.vy * 0.34 - e.y;
             const baseA = Math.atan2(leadY, leadX);
-            const fan = state.wave >= 4 ? [-0.16, 0, 0.16] : [0];
+            const fan = state.wave >= 10 ? [-0.21, -0.07, 0.07, 0.21] : (state.wave >= 4 ? [-0.15, 0, 0.15] : [0]);
+            const bSpd = 530 * bulletSpdMul;
             for (const off of fan) {
               const a = baseA + off;
               state.bullets.push({
-                x: e.x, y: e.y, vx: Math.cos(a) * 465, vy: Math.sin(a) * 465,
+                x: e.x, y: e.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd,
                 r: 6, friendly: false, dmg: 1, color: '#e879f9', life: 4.5,
               });
             }
@@ -3353,37 +3388,38 @@
               e.x = e.targetX; e.y = e.targetY;
               spawnParticles(e.x, e.y, '#2dd4bf', 14, 240, 3);
               const baseA = Math.atan2(p.y - e.y, p.x - e.x);
+              const bSpd = 480 * bulletSpdMul;
               for (const off of [-0.22, 0, 0.22]) {
                 state.bullets.push({
-                  x: e.x, y: e.y, vx: Math.cos(baseA + off) * 410, vy: Math.sin(baseA + off) * 410,
+                  x: e.x, y: e.y, vx: Math.cos(baseA + off) * bSpd, vy: Math.sin(baseA + off) * bSpd,
                   r: 5.5, friendly: false, dmg: 1, color: '#2dd4bf', life: 3.5,
                 });
               }
-              e.blinkTimer = 2.8 + Math.random();
+              e.blinkTimer = Math.max(1.5, 2.35 - state.wave * 0.04) + Math.random() * 0.6;
             }
           } else {
-            e.vx += ((nx * 185 + ny * 90) - e.vx) * 3.2 * dt;
-            e.vy += ((ny * 185 - nx * 90) - e.vy) * 3.2 * dt;
+            e.vx += ((nx * 205 + ny * 100) - e.vx) * 3.4 * dt;
+            e.vy += ((ny * 205 - nx * 100) - e.vy) * 3.4 * dt;
             e.blinkTimer -= dt;
             if (e.blinkTimer <= 0) {
               const randA = Math.random() * Math.PI * 2;
               e.targetX = clamp(p.x + Math.cos(randA) * 185, 50, W - 50);
               e.targetY = clamp(p.y + Math.sin(randA) * 185, 50, H - 50);
-              e.blinkCharge = 0.65;
+              e.blinkCharge = 0.52;
             }
           }
         }
       } else if (e.type === 'splitter') {
         e.spin += dt * 3.5;
         if (e.stun <= 0) {
-          e.vx += (nx * 140 + trainFx - e.vx) * 2.5 * dt;
-          e.vy += (ny * 140 + trainFy - e.vy) * 2.5 * dt;
+          e.vx += (nx * 155 + trainFx - e.vx) * 2.6 * dt;
+          e.vy += (ny * 155 + trainFy - e.vy) * 2.6 * dt;
         }
       } else if (e.type === 'bomber') {
         e.pulse += dt * 7;
         if (e.stun <= 0) {
-          e.vx += (nx * 190 + trainFx - e.vx) * 2.8 * dt;
-          e.vy += (ny * 190 + trainFy - e.vy) * 2.8 * dt;
+          e.vx += (nx * 210 + trainFx - e.vx) * 2.9 * dt;
+          e.vy += (ny * 210 + trainFy - e.vy) * 2.9 * dt;
         }
       } else if (e.type === 'turret') {
         e.angle = Math.atan2(dy, dx);
@@ -3392,19 +3428,20 @@
             e.shotCd -= dt;
             if (e.shotCd <= 0) {
               e.shotsLeft--;
-              e.shotCd = 0.24;
-              for (const off of [-0.14, 0.14]) {
+              e.shotCd = 0.19;
+              const bSpd = 490 * bulletSpdMul;
+              for (const off of [-0.14, 0, 0.14]) {
                 const a = e.angle + off;
                 state.bullets.push({
                   x: e.x + Math.cos(a) * e.r, y: e.y + Math.sin(a) * e.r,
-                  vx: Math.cos(a) * 430, vy: Math.sin(a) * 430,
+                  vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd,
                   r: 5.5, friendly: false, dmg: 1, color: '#f472b6', life: 4.5,
                 });
               }
             }
           } else {
             e.burstCd -= dt;
-            if (e.burstCd <= 0) { e.shotsLeft = 3; e.shotCd = 0; e.burstCd = 2.2; }
+            if (e.burstCd <= 0) { e.shotsLeft = 4; e.shotCd = 0; e.burstCd = Math.max(1.2, 2.05 - state.wave * 0.04); }
           }
         }
       } else if (e.type === 'pulsar') {
@@ -3413,7 +3450,7 @@
           e.vy += ((H * 0.5 - e.y) * 0.25 + ny * 60 - e.vy) * 1.8 * dt;
           e.waveCd -= dt;
           if (e.waveCd <= 0) {
-            e.waveCd = 3.0;
+            e.waveCd = 2.6;
             state.vortices.push({ x: e.x, y: e.y, r: 16, maxR: 230, life: 0.35, maxLife: 0.35, color: '#60a5fa', type: 'ring' });
             grid.impulse(e.x, e.y, 240, 380);
             for (const orb of state.orbs) {
@@ -3430,26 +3467,27 @@
           onBossPhaseBreak(e, 'ARCHON // PHASE II OVERCLOCK');
           for (let k = 0; k < 3; k++) spawnEnemy('swarmer');
         }
-        e.ringAngle += dt * (e.phase === 2 ? 2.6 : 1.5);
+        e.ringAngle += dt * (e.phase === 2 ? 2.8 : 1.7);
         if (e.stun <= 0) {
           e.chargeCd -= dt;
           if (e.chargeCd <= 0) {
-            e.vx = nx * (e.phase === 2 ? 680 : 500);
-            e.vy = ny * (e.phase === 2 ? 680 : 500);
-            e.chargeCd = e.phase === 2 ? 2.5 : 3.8;
+            e.vx = nx * (e.phase === 2 ? 730 : 540);
+            e.vy = ny * (e.phase === 2 ? 730 : 540);
+            e.chargeCd = e.phase === 2 ? 2.2 : 3.4;
           } else {
-            e.vx += (nx * 95 - e.vx) * 2.2 * dt;
-            e.vy += (ny * 95 - e.vy) * 2.2 * dt;
+            e.vx += (nx * 105 - e.vx) * 2.2 * dt;
+            e.vy += (ny * 105 - e.vy) * 2.2 * dt;
           }
           e.fireTimer -= dt;
           if (e.fireTimer <= 0) {
-            e.fireTimer = e.phase === 2 ? 1.15 : 1.55;
-            const n = e.phase === 2 ? 14 : 10;
+            e.fireTimer = e.phase === 2 ? 0.92 : 1.30;
+            const n = e.phase === 2 ? 16 : 12;
+            const bSpd = (e.phase === 2 ? 375 : 315) * bulletSpdMul;
             for (let k = 0; k < n; k++) {
               const a = e.ringAngle + (k / n) * Math.PI * 2;
               state.bullets.push({
                 x: e.x + Math.cos(a) * e.r, y: e.y + Math.sin(a) * e.r,
-                vx: Math.cos(a) * (e.phase === 2 ? 320 : 270), vy: Math.sin(a) * (e.phase === 2 ? 320 : 270),
+                vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd,
                 r: 7, friendly: false, dmg: 1, color: '#fb7185', life: 5.5,
               });
             }
@@ -3472,7 +3510,7 @@
               spawnParticles(e.x, e.y, '#38bdf8', 18, 280, 3.2);
               e.x = e.tx; e.y = e.ty;
               spawnParticles(e.x, e.y, '#38bdf8', 22, 320, 3.6);
-              e.blinkTimer = e.phase === 2 ? 2.3 : 3.4;
+              e.blinkTimer = e.phase === 2 ? 2.0 : 3.0;
             }
           } else {
             e.vx += ((nx * 70 - ny * 110) - e.vx) * 2.2 * dt;
@@ -3481,17 +3519,18 @@
             if (e.blinkTimer <= 0) {
               e.tx = clamp(W * 0.15 + Math.random() * W * 0.7, 90, W - 90);
               e.ty = clamp(H * 0.15 + Math.random() * H * 0.7, 90, H - 90);
-              e.blinkCharge = 0.55;
+              e.blinkCharge = 0.50;
             }
           }
           e.fireTimer -= dt;
           if (e.fireTimer <= 0) {
-            e.fireTimer = e.phase === 2 ? 0.95 : 1.35;
-            const aimA = Math.atan2(p.y + p.vy * 0.25 - e.y, p.x + p.vx * 0.25 - e.x);
-            const fan = e.phase === 2 ? [-0.34, -0.17, 0, 0.17, 0.34] : [-0.22, 0, 0.22];
+            e.fireTimer = e.phase === 2 ? 0.78 : 1.15;
+            const aimA = Math.atan2(p.y + p.vy * 0.28 - e.y, p.x + p.vx * 0.28 - e.x);
+            const fan = e.phase === 2 ? [-0.36, -0.18, 0, 0.18, 0.36] : [-0.24, 0, 0.24];
+            const bSpd = 450 * bulletSpdMul;
             for (const off of fan) {
               state.bullets.push({
-                x: e.x, y: e.y, vx: Math.cos(aimA + off) * 390, vy: Math.sin(aimA + off) * 390,
+                x: e.x, y: e.y, vx: Math.cos(aimA + off) * bSpd, vy: Math.sin(aimA + off) * bSpd,
                 r: 7, friendly: false, dmg: 1, color: '#38bdf8', life: 4.8,
               });
             }
@@ -3504,7 +3543,7 @@
           onBossPhaseBreak(e, 'SOVEREIGN // CRITICAL SINGULARITY');
           spawnEnemy('stalker'); spawnEnemy('lancer');
         }
-        e.ringAngle += dt * (e.phase === 2 ? 2.9 : 1.8);
+        e.ringAngle += dt * (e.phase === 2 ? 3.1 : 1.9);
         if (e.stun <= 0) {
           e.vx += ((W * 0.5 - e.x) * 0.45 + nx * 70 - e.vx) * 1.8 * dt;
           e.vy += ((H * 0.5 - e.y) * 0.45 + ny * 70 - e.vy) * 1.8 * dt;
@@ -3513,12 +3552,12 @@
           e.wellTimer -= dt;
           if (e.wellTimer <= 0) {
             e.wellActive = e.phase === 2 ? 2.6 : 2.0;
-            e.wellTimer = e.phase === 2 ? 4.4 : 5.6;
+            e.wellTimer = e.phase === 2 ? 4.2 : 5.4;
             addCallout(e.x, e.y - 62, 'GRAVITY WELL ACTIVE!', '#c084fc', 1.25);
           }
           if (e.wellActive > 0) {
             e.wellActive -= dt;
-            const pullF = (e.phase === 2 ? 520 : 390) * dt;
+            const pullF = (e.phase === 2 ? 540 : 410) * dt;
             p.vx -= nx * pullF; p.vy -= ny * pullF;
             for (const orb of state.orbs) {
               const odx = e.x - orb.x, ody = e.y - orb.y;
@@ -3530,13 +3569,14 @@
 
           e.fireTimer -= dt;
           if (e.fireTimer <= 0) {
-            e.fireTimer = e.phase === 2 ? 0.85 : 1.25;
-            const n = e.phase === 2 ? 12 : 8;
+            e.fireTimer = e.phase === 2 ? 0.72 : 1.08;
+            const n = e.phase === 2 ? 14 : 10;
+            const bSpd = 355 * bulletSpdMul;
             for (let k = 0; k < n; k++) {
               const a = e.ringAngle + (k / n) * Math.PI * 2;
               state.bullets.push({
                 x: e.x + Math.cos(a) * e.r, y: e.y + Math.sin(a) * e.r,
-                vx: Math.cos(a) * 310, vy: Math.sin(a) * 310,
+                vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd,
                 r: 7.5, friendly: false, dmg: 1, color: '#c084fc', life: 5.5,
               });
             }
@@ -3559,21 +3599,22 @@
               e.x = e.targetX; e.y = e.targetY;
               spawnParticles(e.x, e.y, '#f43f5e', 18, 300, 3.2);
               const ba = Math.atan2(tgtP.y - e.y, tgtP.x - e.x);
+              const rbSpd = 515 * bulletSpdMul;
               for (let k = 0; k < 4; k++) {
-                const a = ba + (k - 1.5) * 0.24;
-                state.bullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 485, vy: Math.sin(a) * 485, r: 6.5, friendly: false, dmg: 1, color: '#fb7185', life: 3.6 });
+                const a = ba + (k - 1.5) * 0.22;
+                state.bullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * rbSpd, vy: Math.sin(a) * rbSpd, r: 6.5, friendly: false, dmg: 1, color: '#fb7185', life: 3.6 });
               }
-              e.blinkTimer = 2.0 + Math.random() * 0.8;
+              e.blinkTimer = 1.75 + Math.random() * 0.65;
             }
           } else {
-            e.vx += ((nx * 240 + ny * 110) - e.vx) * 3.5 * dt;
-            e.vy += ((ny * 240 - nx * 110) - e.vy) * 3.5 * dt;
+            e.vx += ((nx * 255 + ny * 115) - e.vx) * 3.6 * dt;
+            e.vy += ((ny * 255 - nx * 115) - e.vy) * 3.6 * dt;
             e.blinkTimer -= dt;
             if (e.blinkTimer <= 0) {
               const ba = Math.random() * Math.PI * 2;
               e.targetX = clamp(tgtP.x + Math.cos(ba) * 160, 45, W - 45);
               e.targetY = clamp(tgtP.y + Math.sin(ba) * 160, 45, H - 45);
-              e.blinkCharge = 0.50;
+              e.blinkCharge = 0.46;
             }
           }
         }
@@ -3584,7 +3625,7 @@
           e.vy += ((H * 0.5 - e.y) * 0.35 - nx * 95 - e.vy) * 1.8 * dt;
           e.spawnCd -= dt;
           if (e.spawnCd <= 0 && state.enemies.length < 48) {
-            e.spawnCd = 3.2;
+            e.spawnCd = 3.0;
             for (let k = 0; k < 2; k++) {
               const a = Math.random() * Math.PI * 2;
               state.enemies.push({ type: 'swarmer', x: e.x + Math.cos(a) * 24, y: e.y + Math.sin(a) * 24, vx: Math.cos(a) * 320, vy: Math.sin(a) * 320, r: 12, hp: 32, maxHp: 32, color: '#fb7185', angle: a, stun: 0.1, flank: k === 0 ? 1 : -1, lungeCd: 0.9 });
@@ -3611,26 +3652,37 @@
           onBossPhaseBreak(e, 'ECLIPSE OVERLORD // APEX VOID');
           spawnEnemy('sentinel'); spawnEnemy('revenant');
         }
-        e.ringAngle += dt * (e.phase === 2 ? 3.2 : 2.0);
+        e.ringAngle += dt * (e.phase === 2 ? 3.5 : 2.1);
         if (e.stun <= 0) {
           e.vx += ((W * 0.5 - e.x) * 0.4 + nx * 95 - e.vx) * 2.0 * dt;
           e.vy += ((H * 0.5 - e.y) * 0.4 + ny * 95 - e.vy) * 2.0 * dt;
           e.summonCd -= dt;
           if (e.summonCd <= 0 && state.enemies.length < 40) {
-            e.summonCd = e.phase === 2 ? 5.2 : 7.0;
+            e.summonCd = e.phase === 2 ? 4.8 : 6.6;
             spawnEnemy(Math.random() < 0.5 ? 'revenant' : 'swarmer');
           }
           e.fireTimer -= dt;
           if (e.fireTimer <= 0) {
-            e.fireTimer = e.phase === 2 ? 0.72 : 1.05;
-            const n = e.phase === 2 ? 16 : 10;
+            e.fireTimer = e.phase === 2 ? 0.64 : 0.96;
+            const n = e.phase === 2 ? 16 : 12;
+            const bSpd = (e.phase === 2 ? 385 : 345) * bulletSpdMul;
             for (let k = 0; k < n; k++) {
               const a = e.ringAngle + (k / n) * Math.PI * 2;
               state.bullets.push({
                 x: e.x + Math.cos(a) * e.r, y: e.y + Math.sin(a) * e.r,
-                vx: Math.cos(a) * 345, vy: Math.sin(a) * 345,
+                vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd,
                 r: 7.5, friendly: false, dmg: 1, color: '#fbbf24', life: 5.2,
               });
+            }
+            if (e.phase === 2) {
+              const aimA = Math.atan2(tgtP.y - e.y, tgtP.x - e.x);
+              const sSpd = 560 * bulletSpdMul;
+              for (const off of [-0.14, 0.14]) {
+                state.bullets.push({
+                  x: e.x, y: e.y, vx: Math.cos(aimA + off) * sSpd, vy: Math.sin(aimA + off) * sSpd,
+                  r: 6.5, friendly: false, dmg: 1, color: '#f43f5e', life: 4.0,
+                });
+              }
             }
           }
         }
@@ -3887,7 +3939,7 @@
           continue;
         }
 
-        let dmg = (24 + Math.pow(spd / 215, 1.45) * 34) * orb.mass * (odActive ? 1.45 : 1.0) * berserkMul * glassMul * instaMul * punchMul * weapDmgMul * (1 + streak * 0.08);
+        let dmg = (19 + Math.pow(spd / 230, 1.42) * 28) * orb.mass * (odActive ? 1.45 : 1.0) * berserkMul * glassMul * instaMul * punchMul * weapDmgMul * (1 + streak * 0.08);
         if (e.shieldedBySentinel) dmg *= 0.55;
         if (wCfg && wCfg.id === 'spikedwheel') {
           dmg += 28 * punchMul;
@@ -4042,8 +4094,8 @@
     addStyle(boss ? 40 : 10, boss ? 'WARDEN ANNIHILATED!' : (e.rare ? 'RARE VOID SLAIN!' : null), e.x, e.y, e.color);
 
     // CoD Zombies-style Timed Power Drops
-    if (boss || (e.rare && Math.random() < 0.65) || Math.random() < 0.055) {
-      spawnPickup(e.x, e.y, boss ? 'heal' : null);
+    if (boss || (e.rare && Math.random() < 0.34) || Math.random() < 0.032) {
+      spawnPickup(e.x, e.y, boss && state.wave <= 9 ? 'heal' : null);
     }
 
     if (state.mods.has('omegacap') && state.overdriveTimer > 0 && state.overdriveExtUsed < 16) {
