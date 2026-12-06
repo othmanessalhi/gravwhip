@@ -16,13 +16,13 @@ Play solo or in **Online 2-Player Co-Op with Voice Chat (PeerJS WebRTC P2P)** fr
 3. **Comic Campaign Pacing, Anime / Cinema Humor & Blackbox Telemetry:**
    - **Illustrated Comic Cutscenes:** Non-blocking SVG comic panels trigger at major story beats (`Rounds 1, 4, 6, 9, 15, 20`) with `[Space]` Next, `[S]` Skip, and an `Always skip comics` toggle.
    - **Post-Run Blackbox Telemetry:** Breakdown of `SCORE`, `TOTAL KILLS`, `PARRIES`, `MAX RAIL` chain, `BOX ROLLS`, and exact `CAUSE` of death (`GAME OVER` & `VICTORY`).
-4. **20-Round Escalation, Sniper Crossfires, Twin Wardens & Rare Void Elites:**
+4. **20-Round Escalation, Staggered Elites, Arena Mutators & Bullet Clarity:**
    - **`STANDARD` (`4 HP`) / `NIGHTMARE` (`3 HP`, `+50%` speed & larger swarms) / `VOID-CURSED` (`3 HP`, starts at Round 7 with `1.7x` score/Essence).**
-   - Surviving past **Round 06** unlocks **4 Rare Void Elites** — **`Sentinel`**, **`Revenant`**, **`Carrier`**, and **`Nullifier`** — plus high-velocity **Sniper Crossfire** waves (`R7, R13, R17`), **`Eclipse Overlord`** (`R12`), **Twin Wardens** (`R15, R18`), and the **Round 20 Omega Containment Breach** climax.
-5. **The `? ? ?` Mystery Box (`[B]` Spin `950`E · `[U]` Pack-a-Punch `2500`E · `[X]` Scrap):**
-   - **~52% Trash, Memes & Scams:** `WET PEBBLE`, `SQUEAKY BALLOON`, `BENT FRYING PAN` (*BONK!*), `POOL NOODLE`, and the `CURSED TEDDY BEAR`. Press **`[X]`** anytime to discard.
-   - **~27% Quirky Mid-Tier:** `FROSTBITE FLAIL`, `NAPALM CENSER`, `GRAV-HARPOON`.
-   - **~21% Ultra-Unique Heavy Weapons:** `SPIKED JUGGERNAUT WHEEL`, `SAMURAI KUSARIGAMA`, `HYDRA ROCKET LAUNCHER`, `VULCAN FLAK-CANNON` — all upgradable via **Pack-a-Punch (`[U]` for `2500`E)** into **`MK.II`**.
+   - **Act I -> II -> III Progression:** **`Sentinel`** (`R7`), **`Pulsar` / `Carrier` + `MK.III VOID FORGE` + Sector Mutators** (`R8`), **`Nullifier` + Apex Tier II Perks** (`R10`), **`Revenant`** (`R11`), **`Eclipse Overlord`** (`R12`), alternating **Twin Wardens** (`R15, R18`), and the **Round 20 Omega Containment Breach**.
+   - **High-Contrast Bullet Director:** Global arena enemy-fire cap (`MAX_ENEMY_BULLETS`), crisp white-core **diamond enemy bolts** vs. subtle translucent friendly sparks, and a live `HOSTILES` + `SENTINEL SHIELD` HUD readout.
+5. **The `? ? ?` Mystery Box (`[B]` `950`E · `[U]` Core Overclock `1500`E / `MK.II` `2500`E / R8+ `MK.III VOID` `3500`E):**
+   - **Pity Protection & Tactical Jokes:** Never rolls two trash/scam spins back-to-back (`WET PEBBLE` shreds Sentinel/Aegis shields; `BENT FRYING PAN` auto-bats bullets on swing).
+   - **Quirky Mid-Tier & Heavy Weapons:** `FROSTBITE FLAIL`, `NAPALM CENSER`, `GRAV-HARPOON`, `SPIKED JUGGERNAUT WHEEL`, `SAMURAI KUSARIGAMA`, `HYDRA ROCKET LAUNCHER`, `VULCAN FLAK-CANNON` — all upgradable via **`[U]`** to **`MK.II`** and (at Round 8+) **`MK.III VOID`** (or upgrade your base Core with **`CORE OVERCLOCK`**!).
 6. **Timed Arena Drops, Round Contracts & True Symmetric 2P Co-Op + Voice Chat (`[V]`):**
    - **`INSTA-CRIT` (`x3`)**, **`DOUBLE ESSENCE` (`2x`)**, **`NUKE`**, and **`+1 INTEGRITY`** timed drops; optional per-round **Contracts**.
    - **Equal Co-Pilot Loadout & Weapon Sharing:** Guest (`P2`) flies their own chosen **Spaceship Frame** and **Tether Core**, and shares every **Mystery Box / Pack-a-Punch** weapon (`RPG`, `VULCAN`, `KUSARIGAMA`, `FLAIL`, etc.).
@@ -45,12 +45,12 @@ Open **`CUSTOMIZE KEYS`** from the Launch Bay or Pause Menu to rebind any key or
 3. **`KEYS + MOUSE`:** Keyboard thruster flight paired with mouse cursor aim.
 
 - **`B` / HUD `[B] BOX 950`:** Spin the **? ? ? Mystery Box** (`950` Essence)
-- **`U` / HUD `[U] PUNCH 2500`:** Pack-a-Punch current Mystery Box weapon to **`MK.II`** (`2500` Essence)
+- **`U` / HUD `[U] CORE 1500` / `PUNCH 2500` / `MK.III VOID 3500`:** Upgrade Core or Mystery Box weapon across **3 Tiers**
 - **`X`:** Discard current Mystery Box weapon back to Core
 - **`G`:** Drop a tactical **Co-Op Ping** beacon (visible on partner's HUD & compass)
 - **`V` / HUD `[V] MIC`:** Mute / Unmute Co-Op P2P Voice Chat microphone
 - **`Shift` / `[SHIFT] NOVA`:** Trigger **Overdrive Beat Drop** at 100% charge (or **Sync Nova** in Co-Op)
-- **`1` / `2` / `3`:** Draft between Rounds from **34 superpowers** (including **10 high-stakes Void Perks**)
+- **`1` / `2` / `3`:** Draft between Rounds from **38 superpowers** (including **14 Void / Round 10+ Apex Tier II Perks**)
 - **`Esc` / `P`:** Open in-game Stop / Pause menu · **`C`:** Cycle rig · **`M`:** Toggle audio
 
 ## Play Online / Locally
